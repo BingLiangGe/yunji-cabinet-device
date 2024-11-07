@@ -100,7 +100,7 @@ public class InteractBusiness {
      * @Desc 操作入口
      * @Date 2024-08-08 16:50:46.776
      */
-    public void operate(CabinetParams params) {
+    public boolean operate(CabinetParams params) {
         Integer code = params.getCode();
         if (code != null && code.equals(CabinetEnum.OPERATE.getCode())) {
             logs.info("InteractBusiness cabinet operate{}", JSON.toJSONString(params));
@@ -110,8 +110,9 @@ public class InteractBusiness {
             interact = getInstance(String.valueOf(code));
         } catch (Exception e) {
             logs.info("【智能柜】未知业务信息【{}】", params);
-            return;
+            return false;
         }
         interact.operate(params);
+        return true;
     }
 }
