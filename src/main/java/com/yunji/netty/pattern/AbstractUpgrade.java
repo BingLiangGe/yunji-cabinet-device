@@ -33,7 +33,7 @@ public abstract class AbstractUpgrade extends AbstractInteract {
      */
     protected CabinetUpgrade getUpgrade(String chip) {
         String key = CABINET_UPGRADE + chip;
-        Assert.isTrue(redisCache.hasKey(key), "获取升级信息失败");
+        Assert.isTrue(redisCache.hasKey(key), "获取升级信息失败"+key);
         Map<String, Object> map = redisCache.getMap(key);
         String json = JSON.toJSONString(map);
         return JSONObject.parseObject(json, CabinetUpgrade.class);
