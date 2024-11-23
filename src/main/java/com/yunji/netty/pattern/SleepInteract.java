@@ -22,7 +22,7 @@ public class SleepInteract extends AbstractInteract {
     protected void handler(ChannelHandlerContext ctx, CabinetMessage message) {
         logs.info("SleepInteract message {}", JsonUtil.toJsonString(message));
         String key = CacheCode.CONTAINER_SLEEP + message.getCode();
-        if (redisCache.hasKey(key)) {
+        if (!redisCache.hasKey(key)) {
             redisCache.set(key, TimeUtils.dateTimeNow(), 2000, HOURS);
         }
     }
