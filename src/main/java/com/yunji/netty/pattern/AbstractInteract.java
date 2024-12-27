@@ -55,13 +55,17 @@ public abstract class AbstractInteract {
      * @Date 2024-07-30 18:07:09.355
      */
     protected void verify(CabinetProtocol protocol) {
+        logs.debug("AbstractInteract verify" +JsonUtil.toJsonString(protocol));
         String text = new String(protocol.getContent(), UTF_8);
         Assert.isTrue(text.contains(","), MessageEnum.ERROR_00100010001.getInfo());
         int index = text.lastIndexOf(",") + 1;
+        if (!BeanUtils.equals(String.valueOf(protocol.getCmd()),"10","11","12")){
         String context = text.substring(0, index);
         String sign = text.substring(index);
         String result = Md5Utils.hash(context + CABINET_SIGN);
+        logs.debug("上报验签:{},解密验签:{}",sign,result);
         Assert.isTrue(result.equals(sign), MessageEnum.ERROR_00100010001.getInfo());
+       }
     }
 
     /**
@@ -77,7 +81,7 @@ public abstract class AbstractInteract {
             Date d = new Date();
             String time = TimeUtils.parseDateToStr(FORMAT_TIME, d);
             ChannelHashMap.put(chip, channel);
-            redisCache.set((CABINET_ALIVE + chip), time, 70, SECONDS);
+            redisCache.set((CABINET_ALIVE + chip), time, 50, SECONDS);
             containerService.cabinetOnline(chip, d);
             logs.debug("心跳日志channelId:{} , chip:{}", channel.id(), chip);
         } catch (Exception e) {
@@ -99,6 +103,7 @@ public abstract class AbstractInteract {
             message.setCommand(cmd);
             String text = new String(protocol.getContent(), UTF_8);
             String msgId = new String(protocol.getMessageId(), UTF_8);
+            logs.debug("上报内容:{}",text);
             message.setMsgId(msgId);
 
             String[] split = text.split(",");

@@ -57,7 +57,7 @@ public class UpgradeInteract extends AbstractUpgrade {
 
     @Override
     protected void handler(ChannelHandlerContext ctx, CabinetMessage message) {
-        String chip = message.getCode();
+        String chip = message.getSign();
         CabinetUpgrade upgrade = getUpgrade(chip);
         int pack = upgrade.getPacket();
 
