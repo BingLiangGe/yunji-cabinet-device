@@ -35,15 +35,15 @@ public class CacheCode {
      */
     public static final String PWD_ERR_CNT_KEY = "pwd_err_cnt:";
     //设备开关柜redis
-    public static final String CONTAINER_UNLOCK = "container:unlock:";
-    public static final String CONTAINER_SLEEP = "container:sleep:";
-    public static final String CONTAINER_LOCK = "container:lock:";
+    public static final String CONTAINER_UNLOCK = "cabinet:unlock:";
+    public static final String CONTAINER_SLEEP = "cabinet:sleep:";
+    public static final String CONTAINER_LOCK = "cabinet:lock:";
     //订单开柜reids
     public static final String OPEN_ORDER = "open_order:";
     // 员工操作库存
     public static final String OPERATE_STOCK = "operate_stock";
 
-    public static final String CONTAINER_CYCLE = "container:cycle:";
+    public static final String CONTAINER_CYCLE = "cabinet:cycle:";
     private CacheCode() {
     }
 
