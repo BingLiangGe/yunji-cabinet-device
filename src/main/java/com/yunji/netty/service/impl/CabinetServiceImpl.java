@@ -98,4 +98,14 @@ public class CabinetServiceImpl implements ICabinetService {
     public void cabinetCell(Long id, Integer ordinal) {
         cabinetMapper.cabinetCell(id, ordinal);
     }
+
+    @Override
+    public String selectVersion(String chipImei) {
+        return cabinetMapper.selectVersion(chipImei);
+    }
+
+    @Override
+    public void updateVersion(String chipType, String version, String imei) {
+        cabinetMapper.updateVersion(chipType,version,imei);
+    }
 }

@@ -23,6 +23,8 @@ public final class CabinetCode {
     public static final String CABINET_VERSION = "cabinet:version:";
     // 货柜升级
     public static final String CABINET_UPGRADE = "cabinet:upgrade:";
+    // 货柜升级成功
+    public static final String CABINET_UPGRADE_SUCCESS = "cabinet:upgrade:success:";
     // 货柜操作
     public static final String CABINET_OPERATE = "cabinet:operate:";
     // 货柜休眠
