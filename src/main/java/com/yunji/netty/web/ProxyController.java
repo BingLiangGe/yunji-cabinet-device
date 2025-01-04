@@ -6,6 +6,9 @@ import com.yunji.netty.business.ProxyBusiness;
 import com.yunji.netty.cache.RedisCache;
 import com.yunji.netty.domain.CabinetParams;
 import com.yunji.netty.domain.Result;
+import com.yunji.netty.tools.BiDirectionHashMap;
+import com.yunji.netty.tools.ChannelHashMap;
+import io.netty.channel.Channel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
@@ -56,5 +59,16 @@ public class ProxyController {
     public Result<String> upload(@RequestParam String path, @RequestParam(value = "file") MultipartFile file) {
         proxy.upload(path, file);
         return Result.success("处理成功");
+    }
+
+    @GetMapping(value = "/status/{imei}")
+    public boolean status(@PathVariable String imei) {
+        logger.info("ProxyController status params:{}", imei);
+        return ChannelHashMap.contains(imei);
+    }
+
+    @GetMapping(value = "/statusList")
+    public BiDirectionHashMap<String, Channel> statusList() {
+        return ChannelHashMap.getMap();
     }
 }
