@@ -31,6 +31,11 @@ public final class ChannelHashMap {
         return strings;
     }
 
+    public static BiDirectionHashMap<String, Channel> getMap() {
+        return CHANNEL_MAP;
+    }
+
+
     private ChannelHashMap() {
     }
 

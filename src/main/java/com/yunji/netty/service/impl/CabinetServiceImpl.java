@@ -58,35 +58,36 @@ public class CabinetServiceImpl implements ICabinetService {
         logs.debug("ICabinetService cabinetOffline:{}", chip);
     }
 
-    private boolean addCycle(String chip, Date time, Integer status) {
+    private boolean addCycle(String chip, Date time, Integer newStatus) {
         String key = CacheCode.CONTAINER_CYCLE + chip;
-        boolean b = LockUtil.tryLock(key, 0, 10, TimeUnit.SECONDS);
-        if (!b)
-            return false;
+        boolean getLock = LockUtil.tryLock(key, 20, 30, TimeUnit.SECONDS);
         try {
-            //类型 1 在线记录 0 离线记录
-            ContainerDO container = cabinetMapper.getContainer(chip);
-            logs.debug("addCycle getContainer:{}", JsonUtil.toJsonString(container));
-            Integer modifyStatus = OnlineStatus.ONLINE.getCode().equals(status) ? OnlineStatus.OFFLINE.getCode() : OnlineStatus.ONLINE.getCode();
-            // 如果container不为空 并且是在线转离线 或者离线转在线的时候  比如离线调用时候原来的售卖柜是在线才触发
-            if (container != null && container.getOnlineStatus().equals(modifyStatus)) {
-                ContainerCycleBO cycle = new ContainerCycleBO();
-                cycle.setContainerId(container.getContainerId());
-                cycle.setChipImei(chip);
-                cycle.setCycleType(status);
-                cycle.setStartTime(time);
-                //查找最新记录补上结束时间
-                Long newestCycleId = cabinetMapper.getNewestCycleId(chip, modifyStatus);
-                int firstRs = 0;
-                if (OnlineStatus.ONLINE.getCode().equals(status))
-                    firstRs = cabinetMapper.cabinetOnline(chip, time);
-                else
-                    firstRs = cabinetMapper.cabinetOffline(chip, time);
-                if (firstRs > 0){
-                    cabinetMapper.modifyNewestCycle(time, newestCycleId);
-                    cabinetMapper.insertCycle(cycle);
+            if (getLock) {
+                //类型 1 在线记录 0 离线记录
+                ContainerDO container = cabinetMapper.getContainer(chip);
+                logs.debug("addCycle getcabinet:{}", JsonUtil.toJsonString(container));
+                Integer originStatus = OnlineStatus.ONLINE.getCode().equals(newStatus) ? OnlineStatus.OFFLINE.getCode() : OnlineStatus.ONLINE.getCode();
+                // 如果container不为空 并且是在线转离线 或者离线转在线的时候  比如离线调用时候原来的售卖柜是在线才触发
+                if (container != null && container.getOnlineStatus().equals(originStatus)) {
+                    ContainerCycleBO cycle = new ContainerCycleBO();
+                    cycle.setContainerId(container.getContainerId());
+                    cycle.setChipImei(chip);
+                    cycle.setCycleType(newStatus);
+                    cycle.setStartTime(time);
+                    //查找最新记录补上结束时间
+                    Long newestCycleId = cabinetMapper.getNewestCycleId(chip, originStatus);
+                    int rs = 0;
+                    if (OnlineStatus.ONLINE.getCode().equals(newStatus))
+                        rs = cabinetMapper.cabinetOnline(chip, time);
+                    else
+                        rs = cabinetMapper.cabinetOffline(chip, time);
+                    boolean modifySuccess = rs > 0;
+                    if (modifySuccess) {
+                        cabinetMapper.modifyNewestCycle(time, newestCycleId);
+                        cabinetMapper.insertCycle(cycle);
+                    }
+                    return modifySuccess;
                 }
-                return firstRs > 0;
             }
         } finally {
             LockUtil.unlock(key);

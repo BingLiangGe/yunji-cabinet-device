@@ -84,7 +84,7 @@ public abstract class AbstractInteract {
             Date d = new Date();
             String time = TimeUtils.parseDateToStr(FORMAT_TIME, d);
             ChannelHashMap.put(chip, channel);
-            redisCache.set((CABINET_ALIVE + chip), time, 70, SECONDS);
+            redisCache.set((CABINET_ALIVE + chip), time, 50, SECONDS);
             containerService.cabinetOnline(chip, d);
             logs.debug("心跳日志channelId:{} , chip:{}", channel.id(), chip);
         } catch (Exception e) {
