@@ -58,7 +58,7 @@ public class OperateInteract extends AbstractInteract {
 
         Assert.isTrue((split.length > 1), "数据解析失败");
         //int ordinal = Integer.parseInt(split[0]);
-         int ordinal = convertLetterToNumber(split[0].charAt(0));
+        int ordinal = convertLetterToNumber(split[0].charAt(0));
 
         Integer status = "1".equals(split[1]) ? UnlockStatus.UNLOCK.getCode() : UnlockStatus.LOCK.getCode();
 

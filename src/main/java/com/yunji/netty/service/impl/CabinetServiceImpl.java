@@ -82,13 +82,11 @@ public class CabinetServiceImpl implements ICabinetService {
                     firstRs = cabinetMapper.cabinetOnline(chip, time);
                 else
                     firstRs = cabinetMapper.cabinetOffline(chip, time);
-                int secondRs = 0;
-                if (firstRs > 0)
-                    secondRs = cabinetMapper.modifyNewestCycle(time, newestCycleId);
-                int rs = 0;
-                if (secondRs > 0)
-                    rs = cabinetMapper.insertCycle(cycle);
-                return rs > 0;
+                if (firstRs > 0){
+                    cabinetMapper.modifyNewestCycle(time, newestCycleId);
+                    cabinetMapper.insertCycle(cycle);
+                }
+                return firstRs > 0;
             }
         } finally {
             LockUtil.unlock(key);
@@ -99,5 +97,15 @@ public class CabinetServiceImpl implements ICabinetService {
     @Override
     public void cabinetCell(Long id, Integer ordinal) {
         cabinetMapper.cabinetCell(id, ordinal);
+    }
+
+    @Override
+    public String selectVersion(String chipImei) {
+        return cabinetMapper.selectVersion(chipImei);
+    }
+
+    @Override
+    public void updateVersion(String chipType, String version, String imei) {
+        cabinetMapper.updateVersion(chipType,version,imei);
     }
 }

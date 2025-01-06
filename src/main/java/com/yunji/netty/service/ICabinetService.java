@@ -1,5 +1,6 @@
 package com.yunji.netty.service;
 
+
 import java.util.Date;
 
 /**
@@ -24,4 +25,8 @@ public interface ICabinetService {
     void cabinetOffline(String chip ,Date time);
 
     void cabinetCell(Long id, Integer ordinal);
+
+    String selectVersion(String chipImei);
+
+    void updateVersion(String chipType, String version, String code);
 }
