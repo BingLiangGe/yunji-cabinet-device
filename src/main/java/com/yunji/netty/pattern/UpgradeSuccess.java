@@ -44,7 +44,7 @@ public class UpgradeSuccess extends AbstractUpgrade {
         logs.info("【智能柜】[{}]升级成功", code);
         redisCache.delete(key);
 
-        upgradeInfoService.finishTask(infoId);
+        upgradeInfoService.finishTask(Long.valueOf(infoId));
         // 释放锁
         LockUtil.unlock(CABINET_UPGRADE_LOCK + code);
     }
