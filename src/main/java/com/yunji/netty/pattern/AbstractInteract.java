@@ -7,6 +7,7 @@ import com.yunji.netty.domain.CabinetParams;
 import com.yunji.netty.domain.CabinetProtocol;
 import com.yunji.netty.enums.MessageEnum;
 import com.yunji.netty.service.ICabinetService;
+import com.yunji.netty.service.IUpgradeInfoService;
 import com.yunji.netty.tools.ChannelHashMap;
 import com.yunji.netty.util.*;
 import io.netty.channel.Channel;
@@ -45,6 +46,8 @@ public abstract class AbstractInteract {
     protected RedisCache redisCache;
     @Resource
     protected ICabinetService containerService;
+    @Resource
+    protected IUpgradeInfoService upgradeInfoService;
 
     protected abstract void handler(ChannelHandlerContext ctx, CabinetMessage message);
 
