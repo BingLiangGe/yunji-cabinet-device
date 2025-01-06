@@ -81,14 +81,16 @@ public abstract class AbstractInteract {
      * @Date 2024-03-28 10:02:28
      * @Param ctx 通道信息
      */
-    public void keepalive(ChannelHandlerContext ctx, String chip) {
+    public void keepalive(ChannelHandlerContext ctx, String chip,byte cmd) {
         try {
             Channel channel = ctx.channel();
             Date d = new Date();
             String time = TimeUtils.parseDateToStr(FORMAT_TIME, d);
             ChannelHashMap.put(chip, channel);
             redisCache.set((CABINET_ALIVE + chip), time, 50, SECONDS);
-            containerService.cabinetOnline(chip, d);
+            if (cmd == 1) {
+                containerService.cabinetOnline(chip, d);
+            }
             logs.debug("心跳日志channelId:{} , chip:{}", channel.id(), chip);
         } catch (Exception e) {
             logs.error("【硬件交互-在线保活】芯片[{}]更新最后时间失败", chip, e);
@@ -129,7 +131,7 @@ public abstract class AbstractInteract {
         }
 
         try {
-            keepalive(ctx, message.getCode());
+            keepalive(ctx, message.getCode(),protocol.getCmd());
             verify(protocol);
             handler(ctx, message);
         } catch (Exception e) {

@@ -110,11 +110,12 @@ public class UpgradeInteract extends AbstractUpgrade {
             String code = message.getSign();
             logs.info("【智能柜】升级完成芯片码：{}",code);
 
-            Map<String, String> map = redisCache.getMap(CABINET_UPGRADE + code);
+            String upgradeKey = CABINET_UPGRADE + code;
+            logs.info("【智能柜】upgradeKey:{}",upgradeKey);
+            Map<String, String> map = redisCache.getMap(upgradeKey);
+            logs.info("【智能柜】缓存信息:{}",map.toString());
 
             String infoId = map.get("infoId");
-
-            String upgradeKey = CABINET_UPGRADE + code;
             logs.info("【智能柜】[{}]升级成功", code);
             redisCache.delete(upgradeKey);
 
