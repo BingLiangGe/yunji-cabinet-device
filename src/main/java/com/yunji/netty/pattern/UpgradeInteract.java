@@ -5,6 +5,7 @@ import com.yunji.netty.domain.CabinetProtocol;
 import com.yunji.netty.domain.CabinetUpgrade;
 import com.yunji.netty.tools.ChannelHashMap;
 import com.yunji.netty.util.BeanUtils;
+import com.yunji.netty.util.LockUtil;
 import com.yunji.netty.util.StringUtils;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
@@ -16,8 +17,10 @@ import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.util.Date;
+import java.util.Map;
 
 import static com.yunji.netty.constant.CabinetCode.CABINET_UPGRADE;
+import static com.yunji.netty.constant.LockCacheConstant.CABINET_UPGRADE_LOCK;
 
 /**
  * @version 1.0
@@ -104,6 +107,20 @@ public class UpgradeInteract extends AbstractUpgrade {
             System.arraycopy(signs, 0, packet, 256, signs.length);
             message.setData(packet);
         } else {
+            String code = message.getCode();
+
+            Map<String, String> map = redisCache.getMap(CABINET_UPGRADE + code);
+
+            String infoId = map.get("infoId");
+
+            String upgradeKey = CABINET_UPGRADE + code;
+            logs.info("【智能柜】[{}]升级成功", code);
+            redisCache.delete(upgradeKey);
+
+            upgradeInfoService.finishTask(infoId);
+            // 释放锁
+            LockUtil.unlock(CABINET_UPGRADE_LOCK + code);
+
             message.setText(null);
             // 所有包下发完毕通知信息
             String text = signature(message);

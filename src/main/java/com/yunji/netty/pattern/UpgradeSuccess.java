@@ -31,6 +31,7 @@ import static com.yunji.netty.constant.LockCacheConstant.CABINET_UPGRADE_LOCK;
  */
 @Component
 public class UpgradeSuccess extends AbstractUpgrade {
+
     @Override
     protected void handler(ChannelHandlerContext ctx, CabinetMessage message) {
         String code = message.getCode();
