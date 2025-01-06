@@ -13,7 +13,7 @@ public class UpgradeInfoServiceImpl implements IUpgradeInfoService {
     IUpgradeInfoMapper upgradeInfoMapper;
 
     @Override
-    public void finishTask(String infoId) {
+    public void finishTask(Long infoId) {
         upgradeInfoMapper.finishTask(infoId);
     }
 }

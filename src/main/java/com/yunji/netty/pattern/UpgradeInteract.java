@@ -107,7 +107,8 @@ public class UpgradeInteract extends AbstractUpgrade {
             System.arraycopy(signs, 0, packet, 256, signs.length);
             message.setData(packet);
         } else {
-            String code = message.getCode();
+            String code = message.getSign();
+            logs.info("【智能柜】升级完成芯片码：{}",code);
 
             Map<String, String> map = redisCache.getMap(CABINET_UPGRADE + code);
 
@@ -117,7 +118,9 @@ public class UpgradeInteract extends AbstractUpgrade {
             logs.info("【智能柜】[{}]升级成功", code);
             redisCache.delete(upgradeKey);
 
-            upgradeInfoService.finishTask(infoId);
+            upgradeInfoService.finishTask(Long.valueOf(infoId));
+            upgradeTaskService.finishTask(Long.valueOf(infoId));
+
             // 释放锁
             LockUtil.unlock(CABINET_UPGRADE_LOCK + code);
 
