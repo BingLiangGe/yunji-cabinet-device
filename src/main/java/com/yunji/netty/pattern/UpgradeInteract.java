@@ -123,7 +123,7 @@ public class UpgradeInteract extends AbstractUpgrade {
             upgradeTaskService.finishTask(Long.valueOf(infoId));
 
             // 释放锁
-            LockUtil.unlock(CABINET_UPGRADE_LOCK + code);
+            LockUtil.unLockWithoutThread(CABINET_UPGRADE_LOCK + code);
 
             message.setText(null);
             // 所有包下发完毕通知信息
