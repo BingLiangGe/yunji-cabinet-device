@@ -1,9 +1,7 @@
 package com.yunji.netty.util;
 
-import org.redisson.Redisson;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.redisson.config.Config;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
@@ -18,15 +16,17 @@ import java.util.concurrent.TimeUnit;
  * @author Blue.lan
  * @since 2022-06-24
  */
+@SuppressWarnings(value = { "unchecked", "rawtypes" })
 @Component
 public class LockUtil implements Closeable {
     private static RedissonClient redisson;
+
     private RLock current;
 
-    private static RedisTemplate<String, Object> redisTemplate;
+    private static RedisTemplate redisTemplate;
 
     @Autowired
-    public LockUtil(RedisTemplate<String, Object> redisTemplate) {
+    public void setRedisTemplate(RedisTemplate redisTemplate) {
         LockUtil.redisTemplate = redisTemplate;
     }
 
@@ -139,12 +139,12 @@ public class LockUtil implements Closeable {
         lock.unlock();
     }
 
-//    public static LockUtil create(String key) {
-//        LockUtil util = new LockUtil();
-//        util.current = redisson.getLock(key);
-//        util.current.lock();
-//        return util;
-//    }
+    public static LockUtil create(String key) {
+        LockUtil util = new LockUtil();
+        util.current = redisson.getLock(key);
+        util.current.lock();
+        return util;
+    }
 
     @Override
     public void close() throws IOException {
@@ -153,9 +153,9 @@ public class LockUtil implements Closeable {
 
     @Autowired
     public void setRedisson(RedissonClient redisson) {
-        Config config = new Config(redisson.getConfig());
-        config.useSingleServer().setDatabase(8);
-        LockUtil.redisson = Redisson.create(config);
+//        Config config = new Config(redisson.getConfig());
+//        config.useSingleServer().setDatabase(8);
+        LockUtil.redisson = redisson;
     }
 
 }
