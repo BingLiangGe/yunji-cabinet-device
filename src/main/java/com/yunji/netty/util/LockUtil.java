@@ -55,11 +55,11 @@ public class LockUtil implements Closeable {
         return false;
     }
 
-    public boolean unLockWithoutThread(String key) {
+    public static boolean unLockWithoutThread(String key) {
         return unLockWithoutThread(key, key);
     }
 
-    public boolean unLockWithoutThread(String key, String value) {
+    public static boolean unLockWithoutThread(String key, String value) {
         String currentValue = (String) redisTemplate.opsForValue().get(key);
         if (value.equals(currentValue)) {
             redisTemplate.delete(key);
