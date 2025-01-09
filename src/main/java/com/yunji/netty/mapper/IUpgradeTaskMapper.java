@@ -4,7 +4,7 @@ import org.apache.ibatis.annotations.Select;
 
 public interface IUpgradeTaskMapper {
     
-    @Select(" UPDATE tt_tc_upgrade_task ts SET ts.task_status = 3 WHERE ts.task_code = ( SELECT task_code FROM tt_tc_upgrade_info WHERE info_id = #{infoId}  ) " +
+    @Select(" UPDATE tt_tc_upgrade_task ts SET ts.task_status = 3,ts.close_time = NOW() WHERE ts.task_code = ( SELECT task_code FROM tt_tc_upgrade_info WHERE info_id = #{infoId}  ) " +
             " AND NOT EXISTS ( SELECT" +
             " inf.info_id" +
             " FROM" +
