@@ -201,12 +201,12 @@ public abstract class AbstractInteract {
      */
     public boolean checked(CabinetParams params) {
         String chip = params.getChip();
-        if (BeanUtils.isNotNull(chip)) {
+        if (!BeanUtils.isNotNull(chip)) {
             logs.error("AbstractInteract checked validate chip empty errorMsg:{},data:{}",
                     MessageEnum.ERROR_00300010001.getInfo(), JsonUtil.toJsonString(params));
             return false;
         }
-        if (ChannelHashMap.contains(chip)) {
+        if (!ChannelHashMap.contains(chip)) {
             logs.error("AbstractInteract checked validate isOnline errorMsg:{},data:{}",
                     MessageEnum.ERROR_00300010002.getInfo(), JsonUtil.toJsonString(params));
             return false;

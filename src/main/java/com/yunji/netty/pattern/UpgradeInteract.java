@@ -159,7 +159,7 @@ public class UpgradeInteract extends AbstractUpgrade {
         byte[] msgId;
         try {
             if (StringUtils.isEmpty(message.getMsgId())) {
-                logs.debug("UpgradeInteract code{} confirm is empty {}", message.getCode(), JsonUtil.toJsonString(message));
+                logs.error("UpgradeInteract code{} confirm is empty {}", message.getCode(), JsonUtil.toJsonString(message));
                 return;
             }
             short ordinal = Short.parseShort(message.getMsgId());
