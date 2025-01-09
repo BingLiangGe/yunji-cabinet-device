@@ -61,17 +61,17 @@ public abstract class AbstractInteract {
      * @Date 2024-07-30 18:07:09.355
      */
     protected void verify(CabinetProtocol protocol) {
-        logs.debug("AbstractInteract verify" +JsonUtil.toJsonString(protocol));
+        logs.debug("AbstractInteract verify" + JsonUtil.toJsonString(protocol));
         String text = new String(protocol.getContent(), UTF_8);
         Assert.isTrue(text.contains(","), MessageEnum.ERROR_00100010001.getInfo());
         int index = text.lastIndexOf(",") + 1;
-        if (!BeanUtils.equals(String.valueOf(protocol.getCmd()),"10","11","12")){
-        String context = text.substring(0, index);
-        String sign = text.substring(index);
-        String result = Md5Utils.hash(context + CABINET_SIGN);
-        logs.debug("上报验签:{},解密验签:{}",sign,result);
-        Assert.isTrue(result.equals(sign), MessageEnum.ERROR_00100010001.getInfo());
-       }
+        if (!BeanUtils.equals(String.valueOf(protocol.getCmd()), "10", "11", "12")) {
+            String context = text.substring(0, index);
+            String sign = text.substring(index);
+            String result = Md5Utils.hash(context + CABINET_SIGN);
+            logs.debug("上报验签:{},解密验签:{}", sign, result);
+            Assert.isTrue(result.equals(sign), MessageEnum.ERROR_00100010001.getInfo());
+        }
     }
 
     /**
@@ -81,7 +81,7 @@ public abstract class AbstractInteract {
      * @Date 2024-03-28 10:02:28
      * @Param ctx 通道信息
      */
-    public void keepalive(ChannelHandlerContext ctx, String chip,byte cmd) {
+    public void keepalive(ChannelHandlerContext ctx, String chip, byte cmd) {
         try {
             Channel channel = ctx.channel();
             Date d = new Date();
@@ -111,7 +111,7 @@ public abstract class AbstractInteract {
             message.setCommand(cmd);
             String text = new String(protocol.getContent(), UTF_8);
             String msgId = new String(protocol.getMessageId(), UTF_8);
-            logs.debug("上报内容:{}",text);
+            logs.debug("上报内容:{}", text);
             message.setMsgId(msgId);
 
             String[] split = text.split(",");
@@ -131,7 +131,7 @@ public abstract class AbstractInteract {
         }
 
         try {
-            keepalive(ctx, message.getCode(),protocol.getCmd());
+            keepalive(ctx, message.getCode(), protocol.getCmd());
             verify(protocol);
             handler(ctx, message);
         } catch (Exception e) {
@@ -199,10 +199,19 @@ public abstract class AbstractInteract {
      * @Desc 货柜操作检查
      * @Date 2024-08-08 15:43:21.057
      */
-    public void checked(CabinetParams params) {
+    public boolean checked(CabinetParams params) {
         String chip = params.getChip();
-        Assert.isTrue(BeanUtils.isNotNull(chip), MessageEnum.ERROR_00300010001.getInfo());
-        Assert.isTrue(ChannelHashMap.contains(chip), MessageEnum.ERROR_00300010002.getInfo());
+        if (!BeanUtils.isNotNull(chip)) {
+            logs.error("AbstractInteract checked validate chip empty errorMsg:{},data:{}",
+                    MessageEnum.ERROR_00300010001.getInfo(), JsonUtil.toJsonString(params));
+            return false;
+        }
+        if (!ChannelHashMap.contains(chip)) {
+            logs.error("AbstractInteract checked validate isOnline errorMsg:{},data:{}",
+                    MessageEnum.ERROR_00300010002.getInfo(), JsonUtil.toJsonString(params));
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -216,7 +225,9 @@ public abstract class AbstractInteract {
     }
 
     public void operate(CabinetParams params) {
-        checked(params);
+        boolean checked = checked(params);
+        if (!checked)
+            return;
         String chip = params.getChip();
         business(chip);
     }

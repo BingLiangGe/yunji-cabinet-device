@@ -5,6 +5,7 @@ import com.yunji.netty.domain.CabinetProtocol;
 import com.yunji.netty.domain.CabinetUpgrade;
 import com.yunji.netty.tools.ChannelHashMap;
 import com.yunji.netty.util.BeanUtils;
+import com.yunji.netty.util.JsonUtil;
 import com.yunji.netty.util.LockUtil;
 import com.yunji.netty.util.StringUtils;
 import io.netty.channel.Channel;
@@ -108,12 +109,12 @@ public class UpgradeInteract extends AbstractUpgrade {
             message.setData(packet);
         } else {
             String code = message.getSign();
-            logs.info("【智能柜】升级完成芯片码：{}",code);
+            logs.info("【智能柜】升级完成芯片码：{}", code);
 
             String upgradeKey = CABINET_UPGRADE + code;
-            logs.info("【智能柜】upgradeKey:{}",upgradeKey);
+            logs.info("【智能柜】upgradeKey:{}", upgradeKey);
             Map<String, String> map = redisCache.getMap(upgradeKey);
-            logs.info("【智能柜】缓存信息:{}",map.toString());
+            logs.info("【智能柜】缓存信息:{}", map.toString());
 
             String infoId = map.get("infoId");
             logs.info("【智能柜】[{}]升级成功", code);
@@ -157,6 +158,10 @@ public class UpgradeInteract extends AbstractUpgrade {
     public void confirm(ChannelHandlerContext ctx, CabinetMessage message) {
         byte[] msgId;
         try {
+            if (StringUtils.isEmpty(message.getMsgId())) {
+                logs.error("UpgradeInteract code{} confirm is empty {}", message.getCode(), JsonUtil.toJsonString(message));
+                return;
+            }
             short ordinal = Short.parseShort(message.getMsgId());
             msgId = getByte(ordinal);
             logs.info("【智能柜】[{}]下发升级包[{}]", message.getCode(), ordinal);
@@ -164,7 +169,6 @@ public class UpgradeInteract extends AbstractUpgrade {
             logs.error("机柜升级发送失败", e);
             return;
         }
-
         byte[] data = message.getData();
         CabinetProtocol protocol = new CabinetProtocol(HEAD_DATA, message.getCommand(), msgId, (short) data.length, data);
         ctx.writeAndFlush(protocol);
