@@ -3,23 +3,25 @@ package com.yunji.netty.pattern;
 import com.yunji.netty.domain.CabinetMessage;
 import com.yunji.netty.domain.CabinetProtocol;
 import com.yunji.netty.domain.CabinetUpgrade;
+import com.yunji.netty.domain.UpgradeInfoRedisBO;
 import com.yunji.netty.tools.ChannelHashMap;
 import com.yunji.netty.util.BeanUtils;
 import com.yunji.netty.util.LockUtil;
 import com.yunji.netty.util.StringUtils;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
+import jodd.io.FileUtil;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.RandomAccessFile;
+import java.io.*;
 import java.util.Date;
 import java.util.Map;
+import java.util.Objects;
 
 import static com.yunji.netty.constant.CabinetCode.CABINET_UPGRADE;
+import static com.yunji.netty.constant.CabinetCode.CABINET_UPGRADE_TASK;
 import static com.yunji.netty.constant.LockCacheConstant.CABINET_UPGRADE_LOCK;
 
 /**
@@ -59,25 +61,35 @@ public class UpgradeInteract extends AbstractUpgrade {
     }
 
     @Override
-    protected void handler(ChannelHandlerContext ctx, CabinetMessage message) {
+    protected void handler(ChannelHandlerContext ctx, CabinetMessage message)  {
         String chip = message.getSign();
-        CabinetUpgrade upgrade = getUpgrade(chip);
-        int pack = upgrade.getPacket();
+        int pack = UPGRADE_PACK;
 
         byte[] data = new byte[pack];
         // 转换为中文需要特殊转换
-        short ordinal = 0;
+        short pos = 0;
         if (message.getCommand() == 11) {
-            ordinal = getShort(message.getMsgId());
+            pos = getShort(message.getMsgId());
         }
-        logs.info("【智能柜】固件升级,分包大小:{},升级包进度:{}", pack, ordinal);
+        logs.info("【智能柜】固件升级,分包大小:{},升级包进度:{}", pack, pos);
         /// 循环请求 当长度大于本来长度的 说明已经读取完毕
         // 升级包数据
         // 处理读取位置
-        int position = ordinal * pack;
+        int position = pos * pack;
         String key = CABINET_UPGRADE + chip;
-        String address = redisCache.getHash(key, "bootFile");
-        File file = new File(address);
+        Long fileId = redisCache.getHash(key,"fileId");
+        byte[] bytes= upgradeFileService.getFile(fileId);
+        logs.info("【智能柜】字节长度:{}", bytes.length);
+        File file = null;
+        try {
+            file = File.createTempFile("temp",".bin");
+            FileOutputStream fos = new FileOutputStream(file);
+            fos.write(bytes);
+            fos.close();
+            logs.info("【智能柜】临时文件地址:{}",file.getPath());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         try (RandomAccessFile access = new RandomAccessFile(file, "r")) {
             long len = access.length();
             logs.info("【智能柜】固件升级,文件位置:{},文件大小:{}", position, len);
@@ -86,16 +98,16 @@ public class UpgradeInteract extends AbstractUpgrade {
                 access.read(data);
                 message.setCommand((byte) 11);
                 // 设置数据序号
-                message.setMsgId((++ordinal) + "");
+                message.setMsgId((++pos) + "");
             } else {
                 message.setCommand((byte) 12);
-                message.setMsgId(ordinal + "");
+                message.setMsgId(pos + "");
             }
         } catch (IOException e) {
             logs.error("【智能柜】读取升级文件失败", e);
             return;
         }
-        redisCache.setHash(key, "progress", ordinal);
+        redisCache.setHash(key, "progress", pos);
 
         byte command = message.getCommand();
         logs.info("【智能柜】固件升级帧类:{}", command);
@@ -112,15 +124,19 @@ public class UpgradeInteract extends AbstractUpgrade {
 
             String upgradeKey = CABINET_UPGRADE + code;
             logs.info("【智能柜】upgradeKey:{}",upgradeKey);
-            Map<String, String> map = redisCache.getMap(upgradeKey);
-            logs.info("【智能柜】缓存信息:{}",map.toString());
+            Long infoId = redisCache.getHash(upgradeKey,"infoId");
 
-            String infoId = map.get("infoId");
             logs.info("【智能柜】[{}]升级成功", code);
             redisCache.delete(upgradeKey);
 
             upgradeInfoService.finishTask(Long.valueOf(infoId));
             upgradeTaskService.finishTask(Long.valueOf(infoId));
+
+            String infoRedis = CABINET_UPGRADE_TASK + code + ":";
+            Long currentId = redisCache.getHash(infoRedis,"currentId");
+            if (currentId == infoId) {
+                redisCache.delete(infoRedis);
+            }
 
             // 释放锁
             LockUtil.unLockWithoutThread(CABINET_UPGRADE_LOCK + code);
@@ -178,13 +194,7 @@ public class UpgradeInteract extends AbstractUpgrade {
     public void business(String chip) {
         CabinetUpgrade upgrade = getUpgrade(chip);
         Integer progress = upgrade.getProgress();
-//        if (BeanUtils.isNull(progress) || !Objects.equals(-1, progress)) {return;}
-
-        String address = upgrade.getBootFile();
-        logs.info("【智能柜】相对地址:{}", address);
-        String location = folder + address;
-        File file = new File(location);
-        Assert.isTrue(file.exists(), StringUtils.format("【智能柜】未找到升级文件:{}", location));
+        if (BeanUtils.isNull(progress) || !Objects.equals(-1, progress)) {return;}
 
         Integer packet = upgrade.getPacket();
         logs.info("【智能柜】分包大小:{}", packet);
@@ -194,7 +204,6 @@ public class UpgradeInteract extends AbstractUpgrade {
         }
         logs.info("【智能柜】分包大小:{}", packet);
         String key = CABINET_UPGRADE + chip;
-        redisCache.setHash(key, "bootFile", location);
         redisCache.setHash(key, "bootTime", new Date());
         redisCache.setHash(key, "progress", 0);
         redisCache.setHash(key, "packet", packet);
