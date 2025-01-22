@@ -173,6 +173,10 @@ public class UpgradeInteract extends AbstractUpgrade {
     public void confirm(ChannelHandlerContext ctx, CabinetMessage message) {
         byte[] msgId;
         try {
+            if (StringUtils.isEmpty(message.getMsgId())) {
+                logs.error("UpgradeInteract code{} confirm is empty {}", message.getCode(), JsonUtil.toJsonString(message));
+                return;
+            }
             short ordinal = Short.parseShort(message.getMsgId());
             msgId = getByte(ordinal);
             logs.info("【智能柜】[{}]下发升级包[{}]", message.getCode(), ordinal);
@@ -180,7 +184,6 @@ public class UpgradeInteract extends AbstractUpgrade {
             logs.error("机柜升级发送失败", e);
             return;
         }
-
         byte[] data = message.getData();
         CabinetProtocol protocol = new CabinetProtocol(HEAD_DATA, message.getCommand(), msgId, (short) data.length, data);
         ctx.writeAndFlush(protocol);
