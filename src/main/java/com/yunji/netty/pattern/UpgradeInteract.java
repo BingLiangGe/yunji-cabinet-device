@@ -6,6 +6,7 @@ import com.yunji.netty.domain.CabinetUpgrade;
 import com.yunji.netty.domain.UpgradeInfoRedisBO;
 import com.yunji.netty.tools.ChannelHashMap;
 import com.yunji.netty.util.BeanUtils;
+import com.yunji.netty.util.JsonUtil;
 import com.yunji.netty.util.LockUtil;
 import com.yunji.netty.util.StringUtils;
 import io.netty.channel.Channel;
@@ -134,7 +135,7 @@ public class UpgradeInteract extends AbstractUpgrade {
 
             String infoRedis = CABINET_UPGRADE_TASK + code + ":";
             Long currentId = redisCache.getHash(infoRedis,"currentId");
-            if (currentId == infoId) {
+            if (currentId.equals(infoId)) {
                 redisCache.delete(infoRedis);
             }
 
