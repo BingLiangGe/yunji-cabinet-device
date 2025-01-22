@@ -7,6 +7,7 @@ import com.yunji.netty.domain.CabinetParams;
 import com.yunji.netty.domain.CabinetProtocol;
 import com.yunji.netty.enums.MessageEnum;
 import com.yunji.netty.service.ICabinetService;
+import com.yunji.netty.service.IUpgradeFileService;
 import com.yunji.netty.service.IUpgradeInfoService;
 import com.yunji.netty.service.IUpgradeTaskService;
 import com.yunji.netty.tools.ChannelHashMap;
@@ -18,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.util.Assert;
 
 import javax.annotation.Resource;
+import java.io.FileNotFoundException;
 import java.util.Date;
 
 import static com.yunji.netty.constant.CabinetCode.CABINET_ALIVE;
@@ -51,8 +53,10 @@ public abstract class AbstractInteract {
     protected IUpgradeInfoService upgradeInfoService;
     @Resource
     protected IUpgradeTaskService upgradeTaskService;
+    @Resource
+    protected IUpgradeFileService upgradeFileService;
 
-    protected abstract void handler(ChannelHandlerContext ctx, CabinetMessage message);
+    protected abstract void handler(ChannelHandlerContext ctx, CabinetMessage message) throws FileNotFoundException;
 
     /**
      * @param protocol 智能柜信息

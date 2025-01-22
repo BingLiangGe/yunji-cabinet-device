@@ -31,6 +31,8 @@ public final class CabinetCode {
     public static final String CABINET_SLEEP = "cabinet:sleep:";
     // 货柜唤醒
     public static final String CABINET_WAKE_UP= "cabinet:wake:";
+    // 货柜任务
+    public static final String CABINET_UPGRADE_TASK = "cabinet:upgrade:task:";
 
     private CabinetCode() {
     }
