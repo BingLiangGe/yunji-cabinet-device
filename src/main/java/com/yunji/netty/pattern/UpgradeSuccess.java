@@ -36,9 +36,7 @@ public class UpgradeSuccess extends AbstractUpgrade {
     protected void handler(ChannelHandlerContext ctx, CabinetMessage message) {
         String code = message.getCode();
 
-        Map<String, String> map = redisCache.getMap(CABINET_UPGRADE + code);
-
-        String infoId = map.get("infoId");
+        Long infoId = redisCache.get(CABINET_UPGRADE + code);
 
         String key = CABINET_UPGRADE + code;
         logs.info("【智能柜】[{}]升级成功", code);
