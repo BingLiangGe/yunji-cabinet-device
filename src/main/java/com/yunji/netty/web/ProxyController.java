@@ -63,8 +63,9 @@ public class ProxyController {
 
     @GetMapping(value = "/status/{imei}")
     public boolean status(@PathVariable String imei) {
-        logger.info("ProxyController status params:{}", imei);
-        return ChannelHashMap.contains(imei);
+        boolean contains = ChannelHashMap.contains(imei);
+        logger.info("ProxyController status params:{},isOnline:{}", imei, contains);
+        return contains;
     }
 
     @GetMapping(value = "/statusList")

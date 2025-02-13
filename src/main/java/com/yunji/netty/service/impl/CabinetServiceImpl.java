@@ -60,7 +60,7 @@ public class CabinetServiceImpl implements ICabinetService {
 
     private boolean addCycle(String chip, Date time, Integer newStatus) {
         String key = CacheCode.CONTAINER_CYCLE + chip;
-        boolean getLock = LockUtil.tryLock(key, 20, 30, TimeUnit.SECONDS);
+        boolean getLock = LockUtil.tryLock(key, 3, 10, TimeUnit.SECONDS);
         try {
             if (getLock) {
                 //类型 1 在线记录 0 离线记录

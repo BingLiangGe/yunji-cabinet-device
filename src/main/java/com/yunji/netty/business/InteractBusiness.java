@@ -88,7 +88,7 @@ public class InteractBusiness {
         try {
             interact = getInstance(String.valueOf(cmd));
         } catch (Exception e) {
-            logs.info("【智能柜】未知业务信息【{}】", protocol);
+            logs.info("【智能柜】 handler 未知业务信息【{}】", protocol);
             return;
         }
         interact.process(ctx, protocol);
@@ -109,7 +109,7 @@ public class InteractBusiness {
         try {
             interact = getInstance(String.valueOf(code));
         } catch (Exception e) {
-            logs.info("【智能柜】未知业务信息【{}】", params);
+            logs.info("【智能柜】 operate 未知业务信息【{}】", params);
             return false;
         }
         interact.operate(params);

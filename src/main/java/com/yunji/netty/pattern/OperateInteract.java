@@ -11,7 +11,6 @@ import com.yunji.netty.tools.ChannelHashMap;
 import com.yunji.netty.util.BeanUtils;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
-import org.apache.commons.lang3.math.NumberUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
 
@@ -99,10 +98,11 @@ public class OperateInteract extends AbstractInteract {
         for (int i = 0, len = cells.length; i < len; i++) {
             String text = cells[i] + "=1";
             message.setText(text);
+            message.setCommand((byte) 2);
             logs.info("OperateInteract business chip:{},text：{},data:{}", chip, text, JSON.toJSONString(message));
             String data = signature(message);
 
-            feedback(channel, (byte) 2, data.getBytes());
+            feedback(channel, message.getCommand(), data.getBytes());
             if (i == len - 1) {
                 continue;
             }
