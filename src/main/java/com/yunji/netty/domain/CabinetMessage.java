@@ -30,6 +30,8 @@ public class CabinetMessage implements Serializable {
     private String text;
     // 指令信息
     private byte command;
+    // 版本
+    private byte[] version;
 
     private String msgId;
 

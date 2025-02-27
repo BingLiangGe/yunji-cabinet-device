@@ -52,6 +52,6 @@ public interface ICabinetMapper {
     @Select("select version  from  t_container where chip_imei = #{chipImei} and del_flag = 0")
     String selectVersion(@Param("chipImei") String chipImei);
 
-    @Select("update t_container set chip_type = #{chipType} ,version = #{version} where chip_imei = #{imei} and del_flag = 0")
-    void updateVersion(@Param("chipType") String chipType,@Param("version") String version,@Param("imei") String imei);
+    @Select("update t_container set version = #{version} where chip_imei = #{imei} and del_flag = 0")
+    void updateVersion(@Param("version") String version,@Param("imei") String imei);
 }

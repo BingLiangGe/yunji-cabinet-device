@@ -28,5 +28,5 @@ public interface ICabinetService {
 
     String selectVersion(String chipImei);
 
-    void updateVersion(String chipType, String version, String code);
+    void updateVersion(String version, String code);
 }
