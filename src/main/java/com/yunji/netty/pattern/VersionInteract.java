@@ -36,8 +36,7 @@ public class VersionInteract extends AbstractInteract {
         String version = containerService.selectVersion(code);
 
         if (BeanUtils.isNull(version) || !text.equals(version)){
-            String chipType = text.substring(0,2);
-            containerService.updateVersion(chipType,text,code);
+            containerService.updateVersion(text,code);
         }
 
     }

@@ -66,10 +66,10 @@ public abstract class AbstractInteract {
      */
     protected void verify(CabinetProtocol protocol) {
         logs.debug("AbstractInteract verify" + JsonUtil.toJsonString(protocol));
-        String text = new String(protocol.getContent(), UTF_8);
-        Assert.isTrue(text.contains(","), MessageEnum.ERROR_00100010001.getInfo());
-        int index = text.lastIndexOf(",") + 1;
         if (!BeanUtils.equals(String.valueOf(protocol.getCmd()), "10", "11", "12")) {
+            String text = new String(protocol.getContent(), UTF_8);
+            Assert.isTrue(text.contains(","), MessageEnum.ERROR_00100010001.getInfo());
+            int index = text.lastIndexOf(",") + 1;
             String context = text.substring(0, index);
             String sign = text.substring(index);
             String result = Md5Utils.hash(context + CABINET_SIGN);
@@ -120,13 +120,17 @@ public abstract class AbstractInteract {
 
             String[] split = text.split(",");
 
-            int len;
-            Assert.isTrue(((len = split.length) >= 2), StringUtils.format(MessageEnum.ERROR_00200010001.getInfo(), text));
+            if (cmd == 12){
+                message.setCode(text);
+            }else {
+                int len;
+                Assert.isTrue(((len = split.length) >= 2), StringUtils.format(MessageEnum.ERROR_00200010001.getInfo(), text));
 
-            message.setSign(split[len - 1]);
-            message.setCode(split[len - 2]);
-            if (split.length == 3) {
-                message.setText(split[0]);
+                message.setSign(split[len - 1]);
+                message.setCode(split[len - 2]);
+                if (split.length == 3) {
+                    message.setText(split[0]);
+                }
             }
         } catch (Exception e) {
             logs.error("【智能柜】消息处理失败:{}", JsonUtil.toJsonString(message), e);

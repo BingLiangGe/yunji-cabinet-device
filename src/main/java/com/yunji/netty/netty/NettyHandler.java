@@ -104,6 +104,7 @@ public class NettyHandler extends SimpleChannelInboundHandler<CabinetProtocol> {
     public void channelActive(ChannelHandlerContext ctx) throws Exception {
         super.channelActive(ctx);
         logs.info("【智能柜】创建链接：{}", ctx.channel().remoteAddress());
+        // 看缓存有没有需要升级的
         ctx.write("xxx");
     }
 

@@ -1,13 +1,20 @@
 package com.yunji.netty.service.impl;
 
+import com.yunji.netty.cache.RedisCache;
 import com.yunji.netty.constant.CacheCode;
+import com.yunji.netty.domain.CabinetMessage;
+import com.yunji.netty.domain.CabinetProtocol;
 import com.yunji.netty.domain.ContainerCycleBO;
 import com.yunji.netty.domain.ContainerDO;
 import com.yunji.netty.enums.OnlineStatus;
 import com.yunji.netty.mapper.ICabinetMapper;
 import com.yunji.netty.service.ICabinetService;
+import com.yunji.netty.tools.ChannelHashMap;
+import com.yunji.netty.util.BeanUtils;
 import com.yunji.netty.util.JsonUtil;
 import com.yunji.netty.util.LockUtil;
+import com.yunji.netty.util.Md5Utils;
+import io.netty.channel.Channel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -16,6 +23,10 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.annotation.Resource;
 import java.util.Date;
 import java.util.concurrent.TimeUnit;
+
+import static com.yunji.netty.constant.CabinetCode.CABINET_UPGRADE;
+import static com.yunji.netty.constant.LockCacheConstant.CABINET_UPGRADE_LOCK;
+import static com.yunji.netty.pattern.AbstractInteract.CABINET_SIGN;
 
 /**
  * @version 1.0
@@ -35,6 +46,9 @@ import java.util.concurrent.TimeUnit;
 public class CabinetServiceImpl implements ICabinetService {
 
     private final Logger logs = LoggerFactory.getLogger(this.getClass());
+
+    @Resource
+    private RedisCache redisCache;
 
     @Resource
     private ICabinetMapper cabinetMapper;
@@ -69,6 +83,35 @@ public class CabinetServiceImpl implements ICabinetService {
                 Integer originStatus = OnlineStatus.ONLINE.getCode().equals(newStatus) ? OnlineStatus.OFFLINE.getCode() : OnlineStatus.ONLINE.getCode();
                 // 如果container不为空 并且是在线转离线 或者离线转在线的时候  比如离线调用时候原来的售卖柜是在线才触发
                 if (container != null && container.getOnlineStatus().equals(originStatus)) {
+                    logs.info("===================重试升级=====================");
+                    String upgradeInfoCode = CABINET_UPGRADE + chip;
+                    if (redisCache.hasKey(upgradeInfoCode)) {
+                        // 先释放锁 再加锁
+                        LockUtil.unLockWithoutThread(CABINET_UPGRADE_LOCK + chip);
+                        LockUtil.lockWithoutThread(CABINET_UPGRADE_LOCK + chip, 40, 80, TimeUnit.SECONDS);
+                        String key2 = CABINET_UPGRADE + chip;
+                        redisCache.setHash(key2, "bootTime", new Date());
+                        redisCache.setHash(key2, "progress", 0);
+                        redisCache.setHash(key2, "packet", 256);
+                        Channel channel = ChannelHashMap.get(chip);
+                        CabinetMessage message = new CabinetMessage();
+                        message.setCode(chip);
+                        StringBuilder build = new StringBuilder();
+                        String text = message.getText();
+                        if (BeanUtils.isNotNull(text)) {
+                            build.append(text);
+                            build.append(",");
+                        }
+                        build.append(message.getCode());
+                        build.append(",");
+                        String sign = Md5Utils.hash(build + CABINET_SIGN);
+                        String feedback = build + sign;
+                        byte[] bytes = feedback.getBytes();
+                        short ss = (short) bytes.length;
+                        CabinetProtocol protocol = new CabinetProtocol((short) 118, (byte) 10, Md5Utils.generateRandomstring().getBytes(), ss, bytes);
+                        channel.writeAndFlush(protocol);
+                    }
+
                     ContainerCycleBO cycle = new ContainerCycleBO();
                     cycle.setContainerId(container.getContainerId());
                     cycle.setChipImei(chip);
@@ -106,7 +149,7 @@ public class CabinetServiceImpl implements ICabinetService {
     }
 
     @Override
-    public void updateVersion(String chipType, String version, String imei) {
-        cabinetMapper.updateVersion(chipType,version,imei);
+    public void updateVersion(String version, String imei) {
+        cabinetMapper.updateVersion(version,imei);
     }
 }
