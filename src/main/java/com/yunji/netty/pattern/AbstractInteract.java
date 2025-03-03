@@ -7,6 +7,9 @@ import com.yunji.netty.domain.CabinetParams;
 import com.yunji.netty.domain.CabinetProtocol;
 import com.yunji.netty.enums.MessageEnum;
 import com.yunji.netty.service.ICabinetService;
+import com.yunji.netty.service.IUpgradeFileService;
+import com.yunji.netty.service.IUpgradeInfoService;
+import com.yunji.netty.service.IUpgradeTaskService;
 import com.yunji.netty.tools.ChannelHashMap;
 import com.yunji.netty.util.*;
 import io.netty.channel.Channel;
@@ -16,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.util.Assert;
 
 import javax.annotation.Resource;
+import java.io.FileNotFoundException;
 import java.util.Date;
 
 import static com.yunji.netty.constant.CabinetCode.CABINET_ALIVE;
@@ -45,8 +49,14 @@ public abstract class AbstractInteract {
     protected RedisCache redisCache;
     @Resource
     protected ICabinetService containerService;
+    @Resource
+    protected IUpgradeInfoService upgradeInfoService;
+    @Resource
+    protected IUpgradeTaskService upgradeTaskService;
+    @Resource
+    protected IUpgradeFileService upgradeFileService;
 
-    protected abstract void handler(ChannelHandlerContext ctx, CabinetMessage message);
+    protected abstract void handler(ChannelHandlerContext ctx, CabinetMessage message) throws FileNotFoundException;
 
     /**
      * @param protocol 智能柜信息
@@ -55,17 +65,17 @@ public abstract class AbstractInteract {
      * @Date 2024-07-30 18:07:09.355
      */
     protected void verify(CabinetProtocol protocol) {
-        logs.debug("AbstractInteract verify" +JsonUtil.toJsonString(protocol));
-        String text = new String(protocol.getContent(), UTF_8);
-        Assert.isTrue(text.contains(","), MessageEnum.ERROR_00100010001.getInfo());
-        int index = text.lastIndexOf(",") + 1;
-        if (!BeanUtils.equals(String.valueOf(protocol.getCmd()),"10","11","12")){
-        String context = text.substring(0, index);
-        String sign = text.substring(index);
-        String result = Md5Utils.hash(context + CABINET_SIGN);
-        logs.debug("上报验签:{},解密验签:{}",sign,result);
-        Assert.isTrue(result.equals(sign), MessageEnum.ERROR_00100010001.getInfo());
-       }
+        logs.debug("AbstractInteract verify" + JsonUtil.toJsonString(protocol));
+        if (!BeanUtils.equals(String.valueOf(protocol.getCmd()), "10", "11", "12")) {
+            String text = new String(protocol.getContent(), UTF_8);
+            Assert.isTrue(text.contains(","), MessageEnum.ERROR_00100010001.getInfo());
+            int index = text.lastIndexOf(",") + 1;
+            String context = text.substring(0, index);
+            String sign = text.substring(index);
+            String result = Md5Utils.hash(context + CABINET_SIGN);
+            logs.debug("上报验签:{},解密验签:{}", sign, result);
+            Assert.isTrue(result.equals(sign), MessageEnum.ERROR_00100010001.getInfo());
+        }
     }
 
     /**
@@ -75,14 +85,16 @@ public abstract class AbstractInteract {
      * @Date 2024-03-28 10:02:28
      * @Param ctx 通道信息
      */
-    public void keepalive(ChannelHandlerContext ctx, String chip) {
+    public void keepalive(ChannelHandlerContext ctx, String chip, byte cmd) {
         try {
             Channel channel = ctx.channel();
             Date d = new Date();
             String time = TimeUtils.parseDateToStr(FORMAT_TIME, d);
             ChannelHashMap.put(chip, channel);
             redisCache.set((CABINET_ALIVE + chip), time, 50, SECONDS);
-            containerService.cabinetOnline(chip, d);
+            if (cmd == 1) {
+                containerService.cabinetOnline(chip, d);
+            }
             logs.debug("心跳日志channelId:{} , chip:{}", channel.id(), chip);
         } catch (Exception e) {
             logs.error("【硬件交互-在线保活】芯片[{}]更新最后时间失败", chip, e);
@@ -103,18 +115,22 @@ public abstract class AbstractInteract {
             message.setCommand(cmd);
             String text = new String(protocol.getContent(), UTF_8);
             String msgId = new String(protocol.getMessageId(), UTF_8);
-            logs.debug("上报内容:{}",text);
+            logs.debug("上报内容:{}", text);
             message.setMsgId(msgId);
 
             String[] split = text.split(",");
 
-            int len;
-            Assert.isTrue(((len = split.length) >= 2), StringUtils.format(MessageEnum.ERROR_00200010001.getInfo(), text));
+            if (cmd == 12){
+                message.setCode(text);
+            }else {
+                int len;
+                Assert.isTrue(((len = split.length) >= 2), StringUtils.format(MessageEnum.ERROR_00200010001.getInfo(), text));
 
-            message.setSign(split[len - 1]);
-            message.setCode(split[len - 2]);
-            if (split.length == 3) {
-                message.setText(split[0]);
+                message.setSign(split[len - 1]);
+                message.setCode(split[len - 2]);
+                if (split.length == 3) {
+                    message.setText(split[0]);
+                }
             }
         } catch (Exception e) {
             logs.error("【智能柜】消息处理失败:{}", JsonUtil.toJsonString(message), e);
@@ -123,7 +139,7 @@ public abstract class AbstractInteract {
         }
 
         try {
-            keepalive(ctx, message.getCode());
+            keepalive(ctx, message.getCode(), protocol.getCmd());
             verify(protocol);
             handler(ctx, message);
         } catch (Exception e) {
@@ -191,10 +207,19 @@ public abstract class AbstractInteract {
      * @Desc 货柜操作检查
      * @Date 2024-08-08 15:43:21.057
      */
-    public void checked(CabinetParams params) {
+    public boolean checked(CabinetParams params) {
         String chip = params.getChip();
-        Assert.isTrue(BeanUtils.isNotNull(chip), MessageEnum.ERROR_00300010001.getInfo());
-        Assert.isTrue(ChannelHashMap.contains(chip), MessageEnum.ERROR_00300010002.getInfo());
+        if (!BeanUtils.isNotNull(chip)) {
+            logs.error("AbstractInteract checked validate chip empty errorMsg:{},data:{}",
+                    MessageEnum.ERROR_00300010001.getInfo(), JsonUtil.toJsonString(params));
+            return false;
+        }
+        if (!ChannelHashMap.contains(chip)) {
+            logs.error("AbstractInteract checked validate isOnline errorMsg:{},data:{}",
+                    MessageEnum.ERROR_00300010002.getInfo(), JsonUtil.toJsonString(params));
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -208,7 +233,9 @@ public abstract class AbstractInteract {
     }
 
     public void operate(CabinetParams params) {
-        checked(params);
+        boolean checked = checked(params);
+        if (!checked)
+            return;
         String chip = params.getChip();
         business(chip);
     }

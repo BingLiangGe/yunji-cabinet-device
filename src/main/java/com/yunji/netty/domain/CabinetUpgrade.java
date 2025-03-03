@@ -29,6 +29,8 @@ public class CabinetUpgrade implements Serializable {
     //@ApiModelProperty("文件版本")
     private String version;
 
+    private Long fileId;
+
     //@ApiModelProperty("分包大小")
     private Integer packet;
 
@@ -65,6 +67,14 @@ public class CabinetUpgrade implements Serializable {
         this.version = version;
     }
 
+    public Long getFileId() {
+        return fileId;
+    }
+
+    public void setFileId(Long fileId) {
+        this.fileId = fileId;
+    }
+
     public Integer getPacket() {
         return packet;
     }
@@ -99,11 +109,15 @@ public class CabinetUpgrade implements Serializable {
 
     @Override
     public String toString() {
-        return "CabinetUpgrade{" + "bootFile='" + bootFile + '\'' +
+        return "CabinetUpgrade{" +
+                "chip='" + chip + '\'' +
+                ", bootFile='" + bootFile + '\'' +
                 ", version='" + version + '\'' +
+                ", fileId=" + fileId +
                 ", packet=" + packet +
                 ", progress=" + progress +
                 ", bootTime=" + bootTime +
-                ", costTime=" + costTime + '}';
+                ", costTime=" + costTime +
+                '}';
     }
 }

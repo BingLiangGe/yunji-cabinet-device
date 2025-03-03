@@ -48,4 +48,10 @@ public interface ICabinetMapper {
 
     @Select("select container_id, chip_imei, online_status,online_time,offline_time from  t_container where chip_imei = #{chip} and del_flag = 0 limit 1")
     ContainerDO getContainer(@Param("chip") String chip);
+
+    @Select("select version  from  t_container where chip_imei = #{chipImei} and del_flag = 0")
+    String selectVersion(@Param("chipImei") String chipImei);
+
+    @Select("update t_container set version = #{version} where chip_imei = #{imei} and del_flag = 0")
+    void updateVersion(@Param("version") String version,@Param("imei") String imei);
 }

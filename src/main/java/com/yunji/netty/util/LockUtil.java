@@ -1,10 +1,9 @@
 package com.yunji.netty.util;
 
-import org.redisson.Redisson;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.redisson.config.Config;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
 import java.io.Closeable;
@@ -17,11 +16,57 @@ import java.util.concurrent.TimeUnit;
  * @author Blue.lan
  * @since 2022-06-24
  */
+@SuppressWarnings(value = { "unchecked", "rawtypes" })
 @Component
 public class LockUtil implements Closeable {
     private static RedissonClient redisson;
 
     private RLock current;
+
+    private static RedisTemplate redisTemplate;
+
+    @Autowired
+    public void setRedisTemplate(RedisTemplate redisTemplate) {
+        LockUtil.redisTemplate = redisTemplate;
+    }
+
+    public static boolean lockWithoutThread(String key,
+                                            long waitTime, long leaseTime, TimeUnit timeUnit) {
+        return lockWithoutThread(key, key, waitTime, leaseTime, timeUnit, 1000);
+    }
+
+    public static boolean lockWithoutThread(String key, String value,
+                                            long waitTime, long leaseTime, TimeUnit timeUnit, long sleepWait) {
+        long startTime = System.currentTimeMillis();
+        long waitMillis = timeUnit.toMillis(waitTime);
+        long leaseMillis = timeUnit.toMillis(leaseTime);
+        while ((System.currentTimeMillis() - startTime) < waitMillis) {
+            Boolean success = redisTemplate.opsForValue().setIfAbsent(key, value, leaseMillis, timeUnit);
+            if (Boolean.TRUE.equals(success)) {
+                return true;
+            }
+            try {
+                Thread.sleep(sleepWait);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return false;
+    }
+
+    public static boolean unLockWithoutThread(String key) {
+        return unLockWithoutThread(key, key);
+    }
+
+    public static boolean unLockWithoutThread(String key, String value) {
+        String currentValue = (String) redisTemplate.opsForValue().get(key);
+        if (value.equals(currentValue)) {
+            redisTemplate.delete(key);
+            return true;
+        }
+        return false;
+    }
 
     /**
      * 根据名称加锁, 拿不到锁就不罢休, 不然线程就一直block（会自动续期）
@@ -108,9 +153,9 @@ public class LockUtil implements Closeable {
 
     @Autowired
     public void setRedisson(RedissonClient redisson) {
-        Config config = new Config(redisson.getConfig());
-        config.useSingleServer().setDatabase(8);
-        LockUtil.redisson = Redisson.create(config);
+//        Config config = new Config(redisson.getConfig());
+//        config.useSingleServer().setDatabase(8);
+        LockUtil.redisson = redisson;
     }
 
 }

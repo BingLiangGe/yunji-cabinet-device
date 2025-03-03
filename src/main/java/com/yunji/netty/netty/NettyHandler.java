@@ -15,14 +15,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-
 import javax.annotation.Resource;
 import java.util.Date;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-
 import static io.netty.handler.timeout.IdleState.READER_IDLE;
 
 /**
@@ -106,6 +104,7 @@ public class NettyHandler extends SimpleChannelInboundHandler<CabinetProtocol> {
     public void channelActive(ChannelHandlerContext ctx) throws Exception {
         super.channelActive(ctx);
         logs.info("【智能柜】创建链接：{}", ctx.channel().remoteAddress());
+        // 看缓存有没有需要升级的
         ctx.write("xxx");
     }
 

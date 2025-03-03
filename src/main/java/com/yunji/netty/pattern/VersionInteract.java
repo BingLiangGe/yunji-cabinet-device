@@ -2,6 +2,7 @@ package com.yunji.netty.pattern;
 
 import com.yunji.netty.domain.CabinetMessage;
 import com.yunji.netty.tools.ChannelHashMap;
+import com.yunji.netty.util.BeanUtils;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import org.springframework.stereotype.Component;
@@ -24,12 +25,20 @@ import static com.yunji.netty.constant.CabinetCode.CABINET_VERSION;
  */
 @Component
 public class VersionInteract extends AbstractInteract {
+
     @Override
     protected void handler(ChannelHandlerContext ctx, CabinetMessage message) {
         String code = message.getCode();
         String text = message.getText();
         logs.info("【智能柜】[{}]硬件版本信息：{}", code, text);
         redisCache.set(CABINET_VERSION + code, text);
+
+        String version = containerService.selectVersion(code);
+
+        if (BeanUtils.isNull(version) || !text.equals(version)){
+            containerService.updateVersion(text,code);
+        }
+
     }
 
     /**
