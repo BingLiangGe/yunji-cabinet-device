@@ -13,10 +13,15 @@ public class UpgradeFileServiceImpl implements IUpgradeFileService {
 
     @Resource
     private IUpgradeFileMapper upgradeFileMapper;
-
     @Override
     public byte[] getFile(Long fileId) {
-        UpgradeFile upgradeFile = upgradeFileMapper.getPack(fileId);
+        UpgradeFile upgradeFile = upgradeFileMapper.select(fileId);
         return upgradeFile.getPack();
+    }
+
+    @Override
+    public String getFileCode(Long fileId) {
+        UpgradeFile upgradeFile = upgradeFileMapper.select(fileId);
+        return upgradeFile.getFileCode();
     }
 }

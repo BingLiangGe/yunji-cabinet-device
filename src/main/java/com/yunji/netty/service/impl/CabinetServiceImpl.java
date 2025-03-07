@@ -152,4 +152,9 @@ public class CabinetServiceImpl implements ICabinetService {
     public void updateVersion(String version, String imei) {
         cabinetMapper.updateVersion(version,imei);
     }
+
+    @Override
+    public void updateRssi(String text, String imei) {
+        cabinetMapper.updateRssi(text,imei);
+    }
 }

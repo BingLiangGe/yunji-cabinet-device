@@ -51,7 +51,8 @@ public class InteractBusiness {
         CABINET_HANDLER.put("5", SleepInteract.class);
         //唤醒
         CABINET_HANDLER.put("6", WakeInteract.class);
-
+        //信号强度
+        CABINET_HANDLER.put("8",RssiInteract.class);
         //固件升级
         CABINET_HANDLER.put("10", UpgradeInteract.class);
         CABINET_HANDLER.put("11", UpgradeInteract.class);

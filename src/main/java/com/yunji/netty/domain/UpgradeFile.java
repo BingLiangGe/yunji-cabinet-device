@@ -1,19 +1,16 @@
 package com.yunji.netty.domain;
 
 public class UpgradeFile {
+
     private Long fileId;
-
     private String fileName;
-
-    private String filePath;
-
-    private String version;
-
+    private String fileCode;
+    private String factoryBrand;
+    private String modelType;
     private String chipType;
-
-    private String packSize;
-
+    private String version;
     private byte[] pack;
+    private String packSize;
 
     public Long getFileId() {
         return fileId;
@@ -29,14 +26,6 @@ public class UpgradeFile {
 
     public void setFileName(String fileName) {
         this.fileName = fileName;
-    }
-
-    public String getFilePath() {
-        return filePath;
-    }
-
-    public void setFilePath(String filePath) {
-        this.filePath = filePath;
     }
 
     public String getVersion() {
@@ -69,5 +58,29 @@ public class UpgradeFile {
 
     public void setPack(byte[] pack) {
         this.pack = pack;
+    }
+
+    public String getFileCode() {
+        return fileCode;
+    }
+
+    public void setFileCode(String fileCode) {
+        this.fileCode = fileCode;
+    }
+
+    public String getFactoryBrand() {
+        return factoryBrand;
+    }
+
+    public void setFactoryBrand(String factoryBrand) {
+        this.factoryBrand = factoryBrand;
+    }
+
+    public String getModelType() {
+        return modelType;
+    }
+
+    public void setModelType(String modelType) {
+        this.modelType = modelType;
     }
 }
