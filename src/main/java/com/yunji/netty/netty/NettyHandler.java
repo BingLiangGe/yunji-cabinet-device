@@ -41,11 +41,11 @@ import static io.netty.handler.timeout.IdleState.READER_IDLE;
 @Component
 public class NettyHandler extends SimpleChannelInboundHandler<CabinetProtocol> {
     private static final Logger logs = LoggerFactory.getLogger(NettyHandler.class);
-    private static final ExecutorService executor = new ThreadPoolExecutor(50,
-            100,
-            0L,
-            TimeUnit.MILLISECONDS,
-            new LinkedBlockingQueue<>(100000));
+//    private static final ExecutorService executor = new ThreadPoolExecutor(50,
+//            100,
+//            0L,
+//            TimeUnit.MILLISECONDS,
+//            new LinkedBlockingQueue<>(100000));
     @Resource
     private InteractBusiness business;
     @Resource
@@ -55,15 +55,15 @@ public class NettyHandler extends SimpleChannelInboundHandler<CabinetProtocol> {
 
     @Override
     public void channelRead0(ChannelHandlerContext ctx, CabinetProtocol protocol) {
-        executor.submit(() ->
-        {
+//        executor.submit(() ->
+//        {
             try {
                 business.handler(ctx, protocol);
             } catch (Exception e) {
-                logs.info(e.getMessage(), e);
-                ctx.close();
+                logs.error(e.getMessage(), e);
+//                ctx.close();
             }
-        });
+//        });
     }
 
     /**
@@ -125,12 +125,12 @@ public class NettyHandler extends SimpleChannelInboundHandler<CabinetProtocol> {
         }
         // 修改货柜离线状态
         String code = ChannelHashMap.get(ctx.channel());
-        Channel channel = ctx.channel();
-        if (channel != null && channel.isActive()) {
-            if (redisCache.hasKey(CacheCode.CONTAINER_SLEEP + code)) {
-                return;
-            }
-        }
+//        Channel channel = ctx.channel();
+//        if (channel != null && channel.isActive()) {
+//            if (redisCache.hasKey(CacheCode.CONTAINER_SLEEP + code)) {
+//                return;
+//            }
+//        }
 
         logs.info("【智能柜】链接超时：{}", code);
         containerService.cabinetOffline(code ,new Date());

@@ -1,6 +1,7 @@
 package com.yunji.netty.pattern;
 
 import com.yunji.netty.domain.CabinetMessage;
+import com.yunji.netty.util.JsonUtil;
 import io.netty.channel.ChannelHandlerContext;
 import org.springframework.stereotype.Component;
 
@@ -23,5 +24,6 @@ public class HealthyInteract extends AbstractInteract {
     @Override
     protected void handler(ChannelHandlerContext ctx, CabinetMessage message) {
         // Not Do Things
+        logs.debug("HealthyInteract handler：{}", JsonUtil.toJsonString(message));
     }
 }

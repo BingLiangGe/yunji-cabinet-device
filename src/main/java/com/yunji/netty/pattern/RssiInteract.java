@@ -16,7 +16,13 @@ public class RssiInteract extends AbstractInteract{
         String text = message.getText();
         logs.info("获取信号强度imei:{},大小:{}", code, text);
 
-        containerService.updateRssi(text,code);
+        Integer rssi = -1;
+        try {
+            rssi = Integer.valueOf(text);
+        } catch (NumberFormatException e) {
+            throw new RuntimeException(e);
+        }
+        containerService.updateRssi(rssi,code);
     }
 
     @Override

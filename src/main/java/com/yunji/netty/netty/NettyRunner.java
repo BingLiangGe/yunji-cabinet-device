@@ -14,6 +14,11 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+
 import static io.netty.channel.ChannelOption.*;
 
 /**
@@ -24,6 +29,7 @@ import static io.netty.channel.ChannelOption.*;
 @Component
 public class NettyRunner implements CommandLineRunner {
     private static final Logger logs = LoggerFactory.getLogger(NettyRunner.class);
+
 
     @Value("${netty.so.backlog}")
     private int backlog;
@@ -44,10 +50,11 @@ public class NettyRunner implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
         EventLoopGroup pGroup = new NioEventLoopGroup();
-        EventLoopGroup cGroup = new NioEventLoopGroup();
+        EventLoopGroup cGroup = new NioEventLoopGroup(4);
         try {
             ServerBootstrap bootstrap = new ServerBootstrap();
             //允许指定一个@link channeloption，用于创建@link channel实例后的@link channel。使用@code NULL值删除前一组@link channeloption。
+
             bootstrap.group(pGroup, cGroup)
                     // 指定使用的channel
                     .channel(NioServerSocketChannel.class)

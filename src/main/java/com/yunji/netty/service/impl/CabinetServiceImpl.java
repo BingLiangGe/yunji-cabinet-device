@@ -2,12 +2,10 @@ package com.yunji.netty.service.impl;
 
 import com.yunji.netty.cache.RedisCache;
 import com.yunji.netty.constant.CacheCode;
-import com.yunji.netty.domain.CabinetMessage;
-import com.yunji.netty.domain.CabinetProtocol;
-import com.yunji.netty.domain.ContainerCycleBO;
-import com.yunji.netty.domain.ContainerDO;
+import com.yunji.netty.domain.*;
 import com.yunji.netty.enums.OnlineStatus;
 import com.yunji.netty.mapper.ICabinetMapper;
+import com.yunji.netty.mapper.IUpgradeFileMapper;
 import com.yunji.netty.service.ICabinetService;
 import com.yunji.netty.tools.ChannelHashMap;
 import com.yunji.netty.util.BeanUtils;
@@ -53,6 +51,9 @@ public class CabinetServiceImpl implements ICabinetService {
     @Resource
     private ICabinetMapper cabinetMapper;
 
+    @Resource
+    private IUpgradeFileMapper fileMapper;
+
     @Override
     public Long selectCabinet(String chip) {
         return cabinetMapper.selectCabinet(chip);
@@ -83,9 +84,9 @@ public class CabinetServiceImpl implements ICabinetService {
                 Integer originStatus = OnlineStatus.ONLINE.getCode().equals(newStatus) ? OnlineStatus.OFFLINE.getCode() : OnlineStatus.ONLINE.getCode();
                 // 如果container不为空 并且是在线转离线 或者离线转在线的时候  比如离线调用时候原来的售卖柜是在线才触发
                 if (container != null && container.getOnlineStatus().equals(originStatus)) {
-                    logs.info("===================重试升级=====================");
                     String upgradeInfoCode = CABINET_UPGRADE + chip;
-                    if (redisCache.hasKey(upgradeInfoCode)) {
+                    if (redisCache.hasKey(upgradeInfoCode) && newStatus.equals(OnlineStatus.ONLINE.getCode())) {
+                        logs.info("===================重试升级=====================");
                         // 先释放锁 再加锁
                         LockUtil.unLockWithoutThread(CABINET_UPGRADE_LOCK + chip);
                         LockUtil.lockWithoutThread(CABINET_UPGRADE_LOCK + chip, 40, 80, TimeUnit.SECONDS);
@@ -97,13 +98,16 @@ public class CabinetServiceImpl implements ICabinetService {
                         CabinetMessage message = new CabinetMessage();
                         message.setCode(chip);
                         StringBuilder build = new StringBuilder();
-                        String text = message.getText();
-                        if (BeanUtils.isNotNull(text)) {
-                            build.append(text);
+                        String version = cabinetMapper.selectVersion(chip);
+                        Long fileId =redisCache.getHash(key2, "fileId");
+                        UpgradeFile upgradeFile = fileMapper.select(fileId);
+                        if (version.length() > 3) {
+                            build.append(upgradeFile.getFileCode().substring(0, upgradeFile.getFileCode().lastIndexOf('-')));
                             build.append(",");
                         }
                         build.append(message.getCode());
                         build.append(",");
+                        logs.info("【重试升级】版本号:{}",version);
                         String sign = Md5Utils.hash(build + CABINET_SIGN);
                         String feedback = build + sign;
                         byte[] bytes = feedback.getBytes();
@@ -154,7 +158,7 @@ public class CabinetServiceImpl implements ICabinetService {
     }
 
     @Override
-    public void updateRssi(String text, String imei) {
-        cabinetMapper.updateRssi(text,imei);
+    public void updateRssi(Integer rssi, String imei) {
+        cabinetMapper.updateRssi(rssi,imei);
     }
 }

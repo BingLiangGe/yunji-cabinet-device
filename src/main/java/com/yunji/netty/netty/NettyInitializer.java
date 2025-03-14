@@ -7,10 +7,15 @@ import io.netty.channel.socket.SocketChannel;
 import io.netty.handler.logging.LogLevel;
 import io.netty.handler.logging.LoggingHandler;
 import io.netty.handler.timeout.IdleStateHandler;
+import io.netty.util.concurrent.DefaultEventExecutorGroup;
+import io.netty.util.concurrent.EventExecutorGroup;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -29,6 +34,7 @@ import java.util.concurrent.TimeUnit;
  */
 @Component
 public class NettyInitializer extends ChannelInitializer<SocketChannel> {
+    private static final EventExecutorGroup executor = new DefaultEventExecutorGroup(20);
     @Value("${netty.time.all}")
     private long all;
 
@@ -49,6 +55,6 @@ public class NettyInitializer extends ChannelInitializer<SocketChannel> {
         // 解码器
         channel.pipeline().addLast(new MessageProtocolDecoder());
         channel.pipeline().addLast(new MessageProtocolEncoder());
-        channel.pipeline().addLast(nettyHandler);
+        channel.pipeline().addLast(executor,nettyHandler);
     }
 }

@@ -5,6 +5,6 @@ import org.apache.ibatis.annotations.Select;
 
 
 public interface IUpgradeFileMapper {
-    @Select("<script>select file_id ,file_name,file_path,version,chip_type,pack_size,pack from t_upgrade_file where file_id = #{fileId} </script>")
+    @Select("<script>select file_id ,file_name,file_code,factory_brand,model_type,chip_type,version,pack_size,pack from t_upgrade_file where file_id = #{fileId} </script>")
     UpgradeFile select(Long fileId);
 }

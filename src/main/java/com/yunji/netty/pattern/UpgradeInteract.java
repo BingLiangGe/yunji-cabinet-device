@@ -64,11 +64,21 @@ public class UpgradeInteract extends AbstractUpgrade {
     @Override
     protected void handler(ChannelHandlerContext ctx, CabinetMessage message)  {
         String chip = message.getSign();
+        logs.info("【智能柜升级】芯片Imei:{}",chip);
+        String upgradeKey = CABINET_UPGRADE + chip;
+
         int pack = UPGRADE_PACK;
 
         byte[] data = new byte[pack];
         // 转换为中文需要特殊转换
         short pos = 0;
+        if (message.getCommand() == 10){
+            if (message.getCode().equals("error")){
+                redisCache.delete(upgradeKey);
+                LockUtil.unLockWithoutThread(CABINET_UPGRADE_LOCK + chip);
+                throw new RuntimeException("校验升级失败");
+            }
+        }
         if (message.getCommand() == 11) {
             pos = getShort(message.getMsgId());
         }
@@ -120,27 +130,25 @@ public class UpgradeInteract extends AbstractUpgrade {
             System.arraycopy(signs, 0, packet, 256, signs.length);
             message.setData(packet);
         } else {
-            String code = message.getSign();
-            logs.info("【智能柜】升级完成芯片码：{}",code);
+            logs.info("【智能柜】升级完成芯片码：{}",chip);
 
-            String upgradeKey = CABINET_UPGRADE + code;
             logs.info("【智能柜】upgradeKey:{}",upgradeKey);
             Long infoId = redisCache.getHash(upgradeKey,"infoId");
 
-            logs.info("【智能柜】[{}]升级成功", code);
+            logs.info("【智能柜】[{}]升级成功", chip);
             redisCache.delete(upgradeKey);
 
             upgradeInfoService.finishTask(Long.valueOf(infoId));
             upgradeTaskService.finishTask(Long.valueOf(infoId));
 
-            String infoRedis = CABINET_UPGRADE_TASK + code + ":";
+            String infoRedis = CABINET_UPGRADE_TASK + chip + ":";
             Long currentId = redisCache.getHash(infoRedis,"currentId");
             if (currentId.equals(infoId)) {
                 redisCache.delete(infoRedis);
             }
 
             // 释放锁
-            LockUtil.unLockWithoutThread(CABINET_UPGRADE_LOCK + code);
+            LockUtil.unLockWithoutThread(CABINET_UPGRADE_LOCK + chip);
 
             message.setText(null);
             // 所有包下发完毕通知信息
@@ -187,6 +195,7 @@ public class UpgradeInteract extends AbstractUpgrade {
         }
         byte[] data = message.getData();
         CabinetProtocol protocol = new CabinetProtocol(HEAD_DATA, message.getCommand(), msgId, (short) data.length, data);
+        logs.debug("下发数据:{}",JsonUtil.toJsonString(protocol));
         ctx.writeAndFlush(protocol);
     }
 
@@ -196,8 +205,13 @@ public class UpgradeInteract extends AbstractUpgrade {
 
     @Override
     public void business(String chip) {
+        // 只能堆代码 拿到货柜的版本号
+        String version = containerService.selectVersion(chip);
         CabinetUpgrade upgrade = getUpgrade(chip);
         Integer progress = upgrade.getProgress();
+        String fileCode = upgradeFileService.getFileCode(upgrade.getFileId());
+        String result = fileCode.substring(0, fileCode.lastIndexOf('-'));
+        logs.info("【智能柜】升级文件code:{}",result);
         if (BeanUtils.isNull(progress) || !Objects.equals(-1, progress)) {return;}
 
         Integer packet = upgrade.getPacket();
@@ -214,6 +228,12 @@ public class UpgradeInteract extends AbstractUpgrade {
         Channel channel = ChannelHashMap.get(chip);
         CabinetMessage message = new CabinetMessage();
         message.setCode(chip);
+        logs.info("【智能柜】升级货柜版本:{}",version);
+        if (version.length() > 3) {
+            logs.info("【智能柜】进来");
+            message.setText(result);
+        }
+
         String data = signature(message);
         feedback(channel, (byte) 10, data.getBytes());
     }

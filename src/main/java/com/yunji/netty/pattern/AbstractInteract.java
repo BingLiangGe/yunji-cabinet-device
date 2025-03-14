@@ -20,6 +20,7 @@ import org.springframework.util.Assert;
 
 import javax.annotation.Resource;
 import java.io.FileNotFoundException;
+import java.util.Arrays;
 import java.util.Date;
 
 import static com.yunji.netty.constant.CabinetCode.CABINET_ALIVE;
@@ -85,19 +86,24 @@ public abstract class AbstractInteract {
      * @Date 2024-03-28 10:02:28
      * @Param ctx 通道信息
      */
-    public void keepalive(ChannelHandlerContext ctx, String chip, byte cmd) {
+    public void keepalive(ChannelHandlerContext ctx, CabinetMessage message, byte cmd) {
         try {
             Channel channel = ctx.channel();
             Date d = new Date();
             String time = TimeUtils.parseDateToStr(FORMAT_TIME, d);
+            String chip = "";
+            if (BeanUtils.equals(String.valueOf(cmd), "10", "11", "12")) {
+                chip = message.getSign();
+            }else {chip = message.getCode();}
+
             ChannelHashMap.put(chip, channel);
             redisCache.set((CABINET_ALIVE + chip), time, 50, SECONDS);
             if (cmd == 1) {
                 containerService.cabinetOnline(chip, d);
             }
-            logs.debug("心跳日志channelId:{} , chip:{}", channel.id(), chip);
+            logs.debug("心跳日志channelId:{} , chip:{}, ip:{}", channel.id(), chip, channel.remoteAddress());
         } catch (Exception e) {
-            logs.error("【硬件交互-在线保活】芯片[{}]更新最后时间失败", chip, e);
+            logs.error("【硬件交互-在线保活】芯片[{}]更新最后时间失败", message, e);
         }
     }
 
@@ -119,6 +125,7 @@ public abstract class AbstractInteract {
             message.setMsgId(msgId);
 
             String[] split = text.split(",");
+            logs.info("上报内容:{}", Arrays.toString(split));
 
             if (cmd == 12){
                 message.setCode(text);
@@ -139,7 +146,7 @@ public abstract class AbstractInteract {
         }
 
         try {
-            keepalive(ctx, message.getCode(), protocol.getCmd());
+            keepalive(ctx, message, protocol.getCmd());
             verify(protocol);
             handler(ctx, message);
         } catch (Exception e) {

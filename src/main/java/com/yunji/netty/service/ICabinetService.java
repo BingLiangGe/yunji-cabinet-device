@@ -30,5 +30,5 @@ public interface ICabinetService {
 
     void updateVersion(String version, String code);
 
-    void updateRssi(String text, String code);
+    void updateRssi(Integer rssi, String code);
 }
