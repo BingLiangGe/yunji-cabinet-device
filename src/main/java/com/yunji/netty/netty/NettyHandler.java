@@ -17,10 +17,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import javax.annotation.Resource;
 import java.util.Date;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
+
+import static com.yunji.netty.constant.LockCacheConstant.CABINET_UPGRADE_LOCK;
 import static io.netty.handler.timeout.IdleState.READER_IDLE;
 
 /**
@@ -123,8 +121,13 @@ public class NettyHandler extends SimpleChannelInboundHandler<CabinetProtocol> {
         if (!READER_IDLE.equals(event.state())) {
             return;
         }
-        // 修改货柜离线状态
         String code = ChannelHashMap.get(ctx.channel());
+
+        if (redisCache.hasKey(CABINET_UPGRADE_LOCK + code)){
+            logs.info("升级中，不中断链接:{}",code);
+            return;
+        }
+        // 修改货柜离线状态
 //        Channel channel = ctx.channel();
 //        if (channel != null && channel.isActive()) {
 //            if (redisCache.hasKey(CacheCode.CONTAINER_SLEEP + code)) {
