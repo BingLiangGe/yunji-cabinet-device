@@ -86,7 +86,7 @@ public class CabinetServiceImpl implements ICabinetService {
                 if (container != null && container.getOnlineStatus().equals(originStatus)) {
                     String upgradeInfoCode = CABINET_UPGRADE + chip;
                     if (redisCache.hasKey(upgradeInfoCode) && newStatus.equals(OnlineStatus.ONLINE.getCode())) {
-                        logs.info("===================重试升级=====================");
+                        logs.debug("===================重试升级=====================");
                         // 先释放锁 再加锁
                         LockUtil.unLockWithoutThread(CABINET_UPGRADE_LOCK + chip);
                         LockUtil.lockWithoutThread(CABINET_UPGRADE_LOCK + chip, 40, 80, TimeUnit.SECONDS);
@@ -107,7 +107,7 @@ public class CabinetServiceImpl implements ICabinetService {
                         }
                         build.append(message.getCode());
                         build.append(",");
-                        logs.info("【重试升级】版本号:{}",version);
+                        logs.debug("【重试升级】版本号:{}",version);
                         String sign = Md5Utils.hash(build + CABINET_SIGN);
                         String feedback = build + sign;
                         byte[] bytes = feedback.getBytes();

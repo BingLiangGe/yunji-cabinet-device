@@ -92,7 +92,7 @@ public abstract class AbstractInteract {
             Date d = new Date();
             String time = TimeUtils.parseDateToStr(FORMAT_TIME, d);
             String chip = "";
-            if (BeanUtils.equals(String.valueOf(cmd), "10", "11", "12")) {
+            if (BeanUtils.equals(String.valueOf(cmd), "10", "11")) {
                 chip = message.getSign();
             }else {chip = message.getCode();}
 
@@ -100,8 +100,10 @@ public abstract class AbstractInteract {
             redisCache.set((CABINET_ALIVE + chip), time, 50, SECONDS);
             if (cmd == 1) {
                 containerService.cabinetOnline(chip, d);
+            }else {
+                logs.info("keepalive channelId:{} , chip:{}, ip:{}", channel.id(), chip, channel.remoteAddress());
             }
-            logs.debug("心跳日志channelId:{} , chip:{}, ip:{}", channel.id(), chip, channel.remoteAddress());
+            logs.debug("test keepalive channelId:{} , chip:{}, ip:{}", channel.id(), chip, channel.remoteAddress());
         } catch (Exception e) {
             logs.error("【硬件交互-在线保活】芯片[{}]更新最后时间失败", message, e);
         }
@@ -125,7 +127,6 @@ public abstract class AbstractInteract {
             message.setMsgId(msgId);
 
             String[] split = text.split(",");
-            logs.info("上报内容:{}", Arrays.toString(split));
 
             if (cmd == 12){
                 message.setCode(text);

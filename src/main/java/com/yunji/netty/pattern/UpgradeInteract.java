@@ -90,16 +90,16 @@ public class UpgradeInteract extends AbstractUpgrade {
         String key = CABINET_UPGRADE + chip;
         Long fileId = redisCache.getHash(key,"fileId");
         byte[] bytes= upgradeFileService.getFile(fileId);
-        logs.info("【智能柜】字节长度:{}", bytes.length);
+        logs.debug("【智能柜】字节长度:{}", bytes.length);
         File file = null;
         try {
             file = File.createTempFile("temp",".bin");
             FileOutputStream fos = new FileOutputStream(file);
             fos.write(bytes);
             fos.close();
-            logs.info("【智能柜】临时文件地址:{}",file.getPath());
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            logs.error("UpgradeInteract handle ",   e );
+            return;
         }
         try (RandomAccessFile access = new RandomAccessFile(file, "r")) {
             long len = access.length();
@@ -132,7 +132,6 @@ public class UpgradeInteract extends AbstractUpgrade {
         } else {
             logs.info("【智能柜】升级完成芯片码：{}",chip);
 
-            logs.info("【智能柜】upgradeKey:{}",upgradeKey);
             Long infoId = redisCache.getHash(upgradeKey,"infoId");
 
             logs.info("【智能柜】[{}]升级成功", chip);
