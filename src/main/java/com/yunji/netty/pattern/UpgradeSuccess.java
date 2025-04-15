@@ -30,7 +30,6 @@ public class UpgradeSuccess extends AbstractUpgrade {
         String code = message.getCode();
         Long infoId = redisCache.get(CABINET_UPGRADE + code);
         String key = CABINET_UPGRADE + code;
-        logs.info("【智能柜】[{}]升级成功", code);
         redisCache.delete(key);
         upgradeInfoService.finishTask(infoId);
         // 释放锁

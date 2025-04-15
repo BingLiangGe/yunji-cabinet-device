@@ -128,7 +128,7 @@ public class UpgradeInteract extends AbstractUpgrade {
             message.setData(packet);
         } else {
             Long infoId = redisCache.getHash(upgradeKey, "infoId");
-            logs.info("【智能柜】UpgradeInteract handle 升级完成芯片码：{}", chip);
+            logs.info("【智能柜】UpgradeInteract handle 升级完成芯片码：{}, infoId：{}", chip,infoId);
             redisCache.delete(upgradeKey);
             upgradeInfoService.finishTask(infoId);
             upgradeTaskService.finishTask(infoId);
