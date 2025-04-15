@@ -16,7 +16,7 @@ public class WakeInteract extends AbstractInteract {
 
     @Override
     protected void handler(ChannelHandlerContext ctx, CabinetMessage message) {
-        logs.info("WakeInteract message {}", JsonUtil.toJsonString(message));
+        logs.info("WakeInteract message {}", message);
         String key = CacheCode.CONTAINER_SLEEP + message.getCode();
         if (redisCache.hasKey(key)) {
             redisCache.delete(key);

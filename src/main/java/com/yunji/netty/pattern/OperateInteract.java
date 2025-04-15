@@ -48,36 +48,24 @@ public class OperateInteract extends AbstractInteract {
     @Override
     protected void handler(ChannelHandlerContext context, CabinetMessage message) {
         String code = message.getCode();
-        logs.info("【智能柜】[{}]货柜开关柜", code);
-
         String text = message.getText();
         String[] split = text.split("=");
-        logs.info("OperateInteract handler code:{},text{}", code, text);
-        logs.info("OperateInteract handler split:{},message{}", split, JSON.toJSONString(message));
-
         Assert.isTrue((split.length > 1), "数据解析失败");
-        //int ordinal = Integer.parseInt(split[0]);
         int ordinal = convertLetterToNumber(split[0].charAt(0));
-
         Integer status = "1".equals(split[1]) ? UnlockStatus.UNLOCK.getCode() : UnlockStatus.LOCK.getCode();
-
-        logs.info("【智能柜】[{}]货柜操作{},状态{}", code, text, status);
+        logs.info("【智能柜】OperateInteract handler split:{},message{},状态{}", split, message, status);
         if (Objects.equals(UnlockStatus.UNLOCK.getCode(), status)) {
             return;
         }
-
         String key = CacheCode.CONTAINER_UNLOCK + code;
-        logs.info("【智能柜】[{}]货柜缓存键值:{}", code, key);
         if (Boolean.FALSE.equals(redisCache.hasKey(key))) {
             return;
         }
-
         String cache = redisCache.get(key);
-        logs.info("【智能柜】[{}]货柜剩余未关闭{}", key, cache);
+        logs.info("【智能柜】OperateInteract handler[{}]货柜缓存键值:{},货柜剩余未关闭{}", code, key, cache);
         String open = BeanUtils.getString(cache, Constants.STR_NULL);
         String str = open.replace((ordinal + ","), Constants.STR_NULL);
         redisCache.set(key, str);
-
         Long id = containerService.selectCabinet(code);
         containerService.cabinetCell(id, ordinal);
     }
@@ -85,23 +73,19 @@ public class OperateInteract extends AbstractInteract {
     @Override
     public void business(String chip) {
         Channel channel = ChannelHashMap.get(chip);
-
         CabinetMessage message = new CabinetMessage();
         message.setCode(chip);
         String key = CabinetCode.CABINET_OPERATE + chip;
         Assert.isTrue(redisCache.hasKey(key), MessageEnum.ERROR_02400010001.getInfo());
-
         String cell = redisCache.get(key);
         Assert.isTrue(BeanUtils.isNotNull(cell), MessageEnum.ERROR_02400010002.getInfo());
-
         String[] cells = cell.split(",");
         for (int i = 0, len = cells.length; i < len; i++) {
             String text = cells[i] + "=1";
             message.setText(text);
             message.setCommand((byte) 2);
-            logs.info("OperateInteract business chip:{},text：{},data:{}", chip, text, JSON.toJSONString(message));
+            logs.info("OperateInteract business chip:{},text：{},data:{}", chip, text, message);
             String data = signature(message);
-
             feedback(channel, message.getCommand(), data.getBytes());
             if (i == len - 1) {
                 continue;

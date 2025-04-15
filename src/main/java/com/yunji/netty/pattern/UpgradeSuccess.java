@@ -1,18 +1,11 @@
 package com.yunji.netty.pattern;
 
-import com.alibaba.fastjson2.JSONObject;
 import com.yunji.netty.domain.CabinetMessage;
-import com.yunji.netty.domain.CabinetUpgrade;
-import com.yunji.netty.util.BeanUtils;
 import com.yunji.netty.util.LockUtil;
 import io.netty.channel.ChannelHandlerContext;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import static com.yunji.netty.constant.CabinetCode.CABINET_UPGRADE;
-import static com.yunji.netty.constant.CabinetCode.CABINET_UPGRADE_SUCCESS;
 import static com.yunji.netty.constant.LockCacheConstant.CABINET_UPGRADE_LOCK;
 
 /**
@@ -31,20 +24,16 @@ import static com.yunji.netty.constant.LockCacheConstant.CABINET_UPGRADE_LOCK;
  */
 @Component
 public class UpgradeSuccess extends AbstractUpgrade {
-
     @Override
     protected void handler(ChannelHandlerContext ctx, CabinetMessage message) {
-//        String code = message.getCode();
-//
-//        Long infoId = redisCache.get(CABINET_UPGRADE + code);
-//
-//        String key = CABINET_UPGRADE + code;
-//        logs.info("【智能柜】[{}]升级成功", code);
-//        redisCache.delete(key);
-//
-//        upgradeInfoService.finishTask(Long.valueOf(infoId));
-//        // 释放锁
-//        LockUtil.unlock(CABINET_UPGRADE_LOCK + code);
+        logs.info("【智能柜升级】UpgradeInteract handle level up success imei:{} ", message.getCode());
+        String code = message.getCode();
+        Long infoId = redisCache.get(CABINET_UPGRADE + code);
+        String key = CABINET_UPGRADE + code;
+        logs.info("【智能柜】[{}]升级成功", code);
+        redisCache.delete(key);
+        upgradeInfoService.finishTask(infoId);
+        // 释放锁
+        LockUtil.unlock(CABINET_UPGRADE_LOCK + code);
     }
-
 }
