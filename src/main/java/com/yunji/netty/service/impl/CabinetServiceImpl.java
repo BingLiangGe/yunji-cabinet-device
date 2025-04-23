@@ -75,9 +75,9 @@ public class CabinetServiceImpl implements ICabinetService {
 
     private boolean addCycle(String chip, Date time, Integer newStatus) {
         String key = CacheCode.CONTAINER_CYCLE + chip;
-        boolean getLock = LockUtil.tryLock(key, 3, 10, TimeUnit.SECONDS);
-        try {
-            if (getLock) {
+//        boolean getLock = LockUtil.tryLock(key, 3, 10, TimeUnit.SECONDS);
+//        try {
+//            if (getLock) {
                 //类型 1 在线记录 0 离线记录
                 ContainerDO container = cabinetMapper.getContainer(chip);
                 logs.debug("addCycle getcabinet:{}", JsonUtil.toJsonString(container));
@@ -135,10 +135,10 @@ public class CabinetServiceImpl implements ICabinetService {
                     }
                     return modifySuccess;
                 }
-            }
-        } finally {
-            LockUtil.unlock(key);
-        }
+           // }
+//        } finally {
+//            LockUtil.unlock(key);
+//        }
         return false;
     }
 

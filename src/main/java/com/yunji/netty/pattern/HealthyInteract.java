@@ -5,6 +5,8 @@ import com.yunji.netty.util.JsonUtil;
 import io.netty.channel.ChannelHandlerContext;
 import org.springframework.stereotype.Component;
 
+import java.util.Date;
+
 /**
  * @version 1.0
  * @Project yunji-cabinet-mall
@@ -23,6 +25,8 @@ import org.springframework.stereotype.Component;
 public class HealthyInteract extends AbstractInteract {
     @Override
     protected void handler(ChannelHandlerContext ctx, CabinetMessage message) {
+        String imei = message.getCode();
+        containerService.cabinetOnline(imei, new Date());
         // Not Do Things
         logs.debug("HealthyInteract handler：{}", JsonUtil.toJsonString(message));
     }

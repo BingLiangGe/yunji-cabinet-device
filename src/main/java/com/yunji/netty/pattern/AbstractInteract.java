@@ -80,7 +80,6 @@ public abstract class AbstractInteract {
     }
 
     /**
-     * @param chip 芯片代码
      * @Title keepalive
      * @Desc 保持机柜在线
      * @Date 2024-03-28 10:02:28
@@ -98,9 +97,7 @@ public abstract class AbstractInteract {
 
             ChannelHashMap.put(chip, channel);
             redisCache.set((CABINET_ALIVE + chip), time, 50, SECONDS);
-            if (cmd == 1) {
-                containerService.cabinetOnline(chip, d);
-            }else {
+            if (cmd != 1) {
                 logs.info("keepalive channelId:{} , chip:{}, ip:{}", channel.id(), chip, channel.remoteAddress());
             }
             logs.debug("test keepalive channelId:{} , chip:{}, ip:{}", channel.id(), chip, channel.remoteAddress());
