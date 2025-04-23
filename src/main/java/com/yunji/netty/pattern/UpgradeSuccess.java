@@ -33,6 +33,6 @@ public class UpgradeSuccess extends AbstractUpgrade {
         redisCache.delete(key);
         upgradeInfoService.finishTask(infoId);
         // 释放锁
-        LockUtil.unlock(CABINET_UPGRADE_LOCK + code);
+        LockUtil.unLockWithoutThread(CABINET_UPGRADE_LOCK + code);
     }
 }
