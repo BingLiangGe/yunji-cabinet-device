@@ -40,8 +40,8 @@ public interface ICabinetMapper {
             " VALUES ( #{containerId}, #{chipImei}, #{startTime}, #{endTime}, #{cycleType})")
     int insertCycle(ContainerCycleBO containerCycle);
 
-    @Select("SELECT id FROM tl_ct_container_cycle WHERE chip_imei = #{chip} and cycle_type = #{cycleType} ORDER BY create_time DESC limit 1")
-    Long getNewestCycleId(@Param("chip") String chip, @Param("cycleType") Integer cycleType);
+    @Select("SELECT * FROM tl_ct_container_cycle WHERE chip_imei = #{chip} ORDER BY create_time DESC limit 1")
+    ContainerCycleBO getNewestCycleId(@Param("chip") String chip);
 
     @Update("UPDATE tl_ct_container_cycle SET end_time = #{time} WHERE id = #{id}")
     int modifyNewestCycle(@Param("time") Date time, @Param("id") Long id);

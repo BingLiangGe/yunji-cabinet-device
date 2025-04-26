@@ -10,17 +10,14 @@ import java.util.Date;
 
 public class ContainerCycleBO
 {
+    private Long  id;
     private Long  containerId;
     private String chipImei;
     private Date startTime;
     private Date endTime;
     private Integer cycleType;
-
-
     public ContainerCycleBO() {
     }
-
-
     public Long getContainerId() {
         return containerId;
     }
@@ -59,5 +56,13 @@ public class ContainerCycleBO
 
     public void setCycleType(Integer cycleType) {
         this.cycleType = cycleType;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 }

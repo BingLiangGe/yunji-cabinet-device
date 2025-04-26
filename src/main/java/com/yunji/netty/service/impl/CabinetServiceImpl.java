@@ -8,7 +8,6 @@ import com.yunji.netty.mapper.ICabinetMapper;
 import com.yunji.netty.mapper.IUpgradeFileMapper;
 import com.yunji.netty.service.ICabinetService;
 import com.yunji.netty.tools.ChannelHashMap;
-import com.yunji.netty.util.BeanUtils;
 import com.yunji.netty.util.JsonUtil;
 import com.yunji.netty.util.LockUtil;
 import com.yunji.netty.util.Md5Utils;
@@ -78,64 +77,65 @@ public class CabinetServiceImpl implements ICabinetService {
 //        boolean getLock = LockUtil.tryLock(key, 3, 10, TimeUnit.SECONDS);
 //        try {
 //            if (getLock) {
-                //类型 1 在线记录 0 离线记录
-                ContainerDO container = cabinetMapper.getContainer(chip);
-                logs.debug("addCycle getcabinet:{}", JsonUtil.toJsonString(container));
-                Integer originStatus = OnlineStatus.ONLINE.getCode().equals(newStatus) ? OnlineStatus.OFFLINE.getCode() : OnlineStatus.ONLINE.getCode();
-                // 如果container不为空 并且是在线转离线 或者离线转在线的时候  比如离线调用时候原来的售卖柜是在线才触发
-                if (container != null && container.getOnlineStatus().equals(originStatus)) {
-                    String upgradeInfoCode = CABINET_UPGRADE + chip;
-                    if (redisCache.hasKey(upgradeInfoCode) && newStatus.equals(OnlineStatus.ONLINE.getCode())) {
-                        logs.debug("===================重试升级=====================");
-                        // 先释放锁 再加锁
-                        LockUtil.unLockWithoutThread(CABINET_UPGRADE_LOCK + chip);
-                        LockUtil.lockWithoutThread(CABINET_UPGRADE_LOCK + chip, 40, 80, TimeUnit.SECONDS);
-                        String key2 = CABINET_UPGRADE + chip;
-                        redisCache.setHash(key2, "bootTime", new Date());
-                        redisCache.setHash(key2, "progress", 0);
-                        redisCache.setHash(key2, "packet", 256);
-                        Channel channel = ChannelHashMap.get(chip);
-                        CabinetMessage message = new CabinetMessage();
-                        message.setCode(chip);
-                        StringBuilder build = new StringBuilder();
-                        String version = cabinetMapper.selectVersion(chip);
-                        Long fileId =redisCache.getHash(key2, "fileId");
-                        UpgradeFile upgradeFile = fileMapper.select(fileId);
-                        if (version.length() > 3) {
-                            build.append(upgradeFile.getFileCode().substring(0, upgradeFile.getFileCode().lastIndexOf('-')));
-                            build.append(",");
-                        }
-                        build.append(message.getCode());
-                        build.append(",");
-                        logs.debug("【重试升级】版本号:{}",version);
-                        String sign = Md5Utils.hash(build + CABINET_SIGN);
-                        String feedback = build + sign;
-                        byte[] bytes = feedback.getBytes();
-                        short ss = (short) bytes.length;
-                        CabinetProtocol protocol = new CabinetProtocol((short) 118, (byte) 10, Md5Utils.generateRandomstring().getBytes(), ss, bytes);
-                        channel.writeAndFlush(protocol);
-                    }
-
-                    ContainerCycleBO cycle = new ContainerCycleBO();
-                    cycle.setContainerId(container.getContainerId());
-                    cycle.setChipImei(chip);
-                    cycle.setCycleType(newStatus);
-                    cycle.setStartTime(time);
-                    //查找最新记录补上结束时间
-                    Long newestCycleId = cabinetMapper.getNewestCycleId(chip, originStatus);
-                    int rs = 0;
-                    if (OnlineStatus.ONLINE.getCode().equals(newStatus))
-                        rs = cabinetMapper.cabinetOnline(chip, time);
-                    else
-                        rs = cabinetMapper.cabinetOffline(chip, time);
-                    boolean modifySuccess = rs > 0;
-                    if (modifySuccess) {
-                        cabinetMapper.modifyNewestCycle(time, newestCycleId);
-                        cabinetMapper.insertCycle(cycle);
-                    }
-                    return modifySuccess;
+        //类型 1 在线记录 0 离线记录
+        ContainerDO container = cabinetMapper.getContainer(chip);
+        logs.debug("addCycle getcabinet:{}", JsonUtil.toJsonString(container));
+        Integer originStatus = OnlineStatus.ONLINE.getCode().equals(newStatus) ? OnlineStatus.OFFLINE.getCode() : OnlineStatus.ONLINE.getCode();
+        // 如果container不为空 并且是在线转离线 或者离线转在线的时候  比如离线调用时候原来的售卖柜是在线才触发
+        if (container != null && container.getOnlineStatus().equals(originStatus)) {
+            String upgradeInfoCode = CABINET_UPGRADE + chip;
+            if (redisCache.hasKey(upgradeInfoCode) && newStatus.equals(OnlineStatus.ONLINE.getCode())) {
+                logs.debug("===================重试升级=====================");
+                // 先释放锁 再加锁
+                LockUtil.unLockWithoutThread(CABINET_UPGRADE_LOCK + chip);
+                LockUtil.lockWithoutThread(CABINET_UPGRADE_LOCK + chip, 40, 80, TimeUnit.SECONDS);
+                String key2 = CABINET_UPGRADE + chip;
+                redisCache.setHash(key2, "bootTime", new Date());
+                redisCache.setHash(key2, "progress", 0);
+                redisCache.setHash(key2, "packet", 256);
+                Channel channel = ChannelHashMap.get(chip);
+                CabinetMessage message = new CabinetMessage();
+                message.setCode(chip);
+                StringBuilder build = new StringBuilder();
+                String version = cabinetMapper.selectVersion(chip);
+                Long fileId = redisCache.getHash(key2, "fileId");
+                UpgradeFile upgradeFile = fileMapper.select(fileId);
+                if (version.length() > 3) {
+                    build.append(upgradeFile.getFileCode().substring(0, upgradeFile.getFileCode().lastIndexOf('-')));
+                    build.append(",");
                 }
-           // }
+                build.append(message.getCode());
+                build.append(",");
+                logs.debug("【重试升级】版本号:{}", version);
+                String sign = Md5Utils.hash(build + CABINET_SIGN);
+                String feedback = build + sign;
+                byte[] bytes = feedback.getBytes();
+                short ss = (short) bytes.length;
+                CabinetProtocol protocol = new CabinetProtocol((short) 118, (byte) 10, Md5Utils.generateRandomstring().getBytes(), ss, bytes);
+                channel.writeAndFlush(protocol);
+            }
+            if (OnlineStatus.ONLINE.getCode().equals(newStatus))
+                cabinetMapper.cabinetOnline(chip, time);
+            else
+                cabinetMapper.cabinetOffline(chip, time);
+            ContainerCycleBO cycle = new ContainerCycleBO();
+            cycle.setContainerId(container.getContainerId());
+            cycle.setChipImei(chip);
+            cycle.setCycleType(newStatus);
+            cycle.setStartTime(time);
+            //查找最新记录补上结束时间
+            ContainerCycleBO newestCycle = cabinetMapper.getNewestCycleId(chip);
+            if (newestCycle != null) {
+                if (!newestCycle.getCycleType().equals(newStatus)) {
+                    cabinetMapper.modifyNewestCycle(time, newestCycle.getId());
+                    cabinetMapper.insertCycle(cycle);
+                }
+            }else{
+                cabinetMapper.insertCycle(cycle);
+            }
+            return true;
+        }
+        // }
 //        } finally {
 //            LockUtil.unlock(key);
 //        }
@@ -154,11 +154,11 @@ public class CabinetServiceImpl implements ICabinetService {
 
     @Override
     public void updateVersion(String version, String imei) {
-        cabinetMapper.updateVersion(version,imei);
+        cabinetMapper.updateVersion(version, imei);
     }
 
     @Override
     public void updateRssi(Integer rssi, String imei) {
-        cabinetMapper.updateRssi(rssi,imei);
+        cabinetMapper.updateRssi(rssi, imei);
     }
 }
